@@ -1,11 +1,14 @@
 package com.osucad.framework.graphics.webgl
 
+import com.osucad.framework.math.Matrix
 import web.gl.*
 
 class Shader private constructor(
     private val gl: WebGL2RenderingContext,
     private val program: WebGLProgram,
 ) {
+    private val uniformLocations = HashMap<String, WebGLUniformLocation?>()
+
     fun bind() {
         gl.useProgram(program)
     }
@@ -47,4 +50,14 @@ class Shader private constructor(
             return Shader(gl, program)
         }
     }
+
+    fun setUniform(name: String, matrix: Matrix, transpose: Boolean = false) {
+        gl.uniformMatrix3fv(location(name), transpose, matrix.toFloat32Array())
+    }
+
+    private fun location(name: String): WebGLUniformLocation? =
+        when {
+            name in uniformLocations -> uniformLocations[name]
+            else -> gl.getUniformLocation(program, name).also { uniformLocations[name] = it }
+        }
 }

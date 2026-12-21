@@ -2,6 +2,7 @@ package com.osucad.framework.platform
 
 import com.osucad.framework.Game
 import com.osucad.framework.graphics.webgl.*
+import com.osucad.framework.math.Matrix
 import js.numbers.plus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -31,10 +32,12 @@ class WebHost(
             gl,
             """
             #version 300 es
-            layout(location = 0) in vec3 aPos;
+            layout(location = 0) in vec2 aPos;
+            
+            uniform mat3 uProjection;
             
             void main() {
-                gl_Position = vec4(aPos, 1.0);
+                gl_Position = vec4((uProjection * vec3(aPos, 1.0)).xy, 0.0, 1.0);
             }
         """.trimIndent(),
             """
@@ -48,14 +51,21 @@ class WebHost(
         """.trimIndent()
         )
 
+        val matrix = Matrix.Identity
+            .scale(2f / canvas.width, -2f / canvas.height)
+            .translate(-1f, 1f)
+
+        shader.bind()
+        shader.setUniform("uProjection", matrix)
+
         val vertices = float32ArrayOf(
-            0f, 0.5f, 0f,
-            -0.5f, -0.5f, 0f,
-            0.5f, -0.5f, 0f,
+            100f, 100f,
+            200f, 100f,
+            100f, 200f,
         )
 
         val vbo = VertexBuffer(gl).apply { upload(vertices) }
-        val vao = VertexArray(gl, vbo, VertexLayout(VertexAttribute(0, 3, FLOAT)))
+        val vao = VertexArray(gl, vbo, VertexLayout(VertexAttribute(0, 2, FLOAT)))
 
         while (true) {
             awaitAnimationFrame()
