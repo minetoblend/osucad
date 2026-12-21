@@ -3,6 +3,8 @@
 package com.osucad.framework.platform
 
 import com.osucad.framework.Game
+import com.osucad.framework.graphics.rendering.Buffer
+import com.osucad.framework.graphics.rendering.NativeBuffer
 import com.osucad.framework.graphics.webgl.*
 import com.osucad.framework.math.Matrix
 import js.numbers.plus
@@ -71,29 +73,45 @@ class WebHost(
         shader.setUniform("uProjection", matrix)
         shader.setUniform("uTexture", 0)
 
-        val vertices = float32ArrayOf(
-            100f, 100f, 0f, 0f,
-            356f, 100f, 1f, 0f,
-            100f, 356f, 0f, 1f,
-            356f, 356f, 1f, 1f,
+        val vertices = Buffer(
+            NativeBuffer(16 * Float.SIZE_BYTES).apply {
+                floatArrayOf(
+                    100f, 100f, 0f, 0f,
+                    356f, 100f, 1f, 0f,
+                    100f, 356f, 0f, 1f,
+                    356f, 356f, 1f, 1f,
+                ).forEachIndexed { index, value ->
+                    setFloat(index * Float.SIZE_BYTES, value)
+                }
+            },
+            Vertex,
+            isStatic = true,
         )
 
-        val indices = uint16ArrayOf(
-            0u, 1u, 2u,
-            1u, 3u, 2u,
+        val indices = Buffer(
+            NativeBuffer(6 * UShort.SIZE_BYTES).apply {
+                ushortArrayOf(
+                    0u, 1u, 2u,
+                    1u, 3u, 2u,
+                ).forEachIndexed { index, value ->
+                    setUShort(index * UShort.SIZE_BYTES, value)
+                }
+            },
+            Index,
+            isStatic = true,
         )
 
-        val indexBuffer = IndexBuffer(gl).apply { upload(indices) }
+        val bufferSystem = GlBufferSystem(gl)
 
-        val vbo = VertexBuffer(gl).apply { upload(vertices) }
         val vao = VertexArray(
             gl = gl,
-            vbo = vbo,
+            bufferSystem = bufferSystem,
+            vertices = vertices,
             layout = VertexLayout(
                 VertexAttribute(0, 2, FLOAT),
                 VertexAttribute(1, 2, FLOAT)
             ),
-            indexBuffer = indexBuffer
+            indices = indices
         )
 
         gl.enable(BLEND)

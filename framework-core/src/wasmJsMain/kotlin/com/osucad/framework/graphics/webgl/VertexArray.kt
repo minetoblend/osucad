@@ -1,5 +1,6 @@
 package com.osucad.framework.graphics.webgl
 
+import com.osucad.framework.graphics.rendering.Buffer
 import web.gl.BYTE
 import web.gl.FLOAT
 import web.gl.GLenum
@@ -40,14 +41,20 @@ class VertexArray private constructor(
     companion object {
         operator fun invoke(
             gl: WebGL2RenderingContext,
-            vbo: VertexBuffer,
+            bufferSystem: GlBufferSystem,
+            vertices: Buffer,
             layout: VertexLayout,
-            indexBuffer: IndexBuffer? = null,
+            indices: Buffer? = null,
         ): VertexArray {
             val vao = gl.createVertexArray()
             gl.bindVertexArray(vao)
-            indexBuffer?.bind()
-            vbo.bind()
+            indices?.let {
+                check(it.usage == Index)
+                bufferSystem.bind(it)
+            }
+
+            check(vertices.usage == Vertex)
+            bufferSystem.bind(vertices)
 
             val stride = layout.stride
             var offset = 0

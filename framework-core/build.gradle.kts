@@ -10,6 +10,13 @@ version = "0.1-SNAPSHOT"
 kotlin {
     jvmToolchain(25)
 
+    compilerOptions {
+        freeCompilerArgs.addAll(
+            "-Xexpect-actual-classes",
+            "-Xcontext-sensitive-resolution"
+        )
+    }
+
     jvm()
 
     @OptIn(ExperimentalWasmDsl::class)
