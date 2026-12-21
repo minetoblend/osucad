@@ -38,9 +38,15 @@ class VertexArray private constructor(
     val layout: VertexLayout,
 ) {
     companion object {
-        operator fun invoke(gl: WebGL2RenderingContext, vbo: VertexBuffer, layout: VertexLayout): VertexArray {
+        operator fun invoke(
+            gl: WebGL2RenderingContext,
+            vbo: VertexBuffer,
+            layout: VertexLayout,
+            indexBuffer: IndexBuffer? = null,
+        ): VertexArray {
             val vao = gl.createVertexArray()
             gl.bindVertexArray(vao)
+            indexBuffer?.bind()
             vbo.bind()
 
             val stride = layout.stride

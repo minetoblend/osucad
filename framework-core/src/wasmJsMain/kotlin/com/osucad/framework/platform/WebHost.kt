@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalUnsignedTypes::class)
+
 package com.osucad.framework.platform
 
 import com.osucad.framework.Game
@@ -28,25 +30,35 @@ class WebHost(
         canvas.width = (window.innerWidth * devicePixelRatio).toInt()
         canvas.height = (window.innerHeight * devicePixelRatio).toInt()
 
+        // TODO: get the fuck rid of this as it's leaded from the playground resources folder
+        val texture = Texture.fromUrl(gl, "textures/test-pattern.png")
+
         val shader = Shader(
             gl,
             """
             #version 300 es
             layout(location = 0) in vec2 aPos;
+            layout(location = 1) in vec2 aUV;
+            
+            out vec2 vUV;
             
             uniform mat3 uProjection;
             
             void main() {
                 gl_Position = vec4((uProjection * vec3(aPos, 1.0)).xy, 0.0, 1.0);
+                vUV = aUV;
             }
         """.trimIndent(),
             """
             #version 300 es
-            precision mediump float;
+            precision highp float;
+            in vec2 vUV;
             out vec4 fragColor;
             
+            uniform sampler2D uTexture;
+            
             void main() {
-                fragColor = vec4(1.0);
+                fragColor = texture(uTexture, vUV);
             }
         """.trimIndent()
         )
@@ -57,15 +69,35 @@ class WebHost(
 
         shader.bind()
         shader.setUniform("uProjection", matrix)
+        shader.setUniform("uTexture", 0)
 
         val vertices = float32ArrayOf(
-            100f, 100f,
-            200f, 100f,
-            100f, 200f,
+            100f, 100f, 0f, 0f,
+            356f, 100f, 1f, 0f,
+            100f, 356f, 0f, 1f,
+            356f, 356f, 1f, 1f,
         )
 
+        val indices = uint16ArrayOf(
+            0u, 1u, 2u,
+            1u, 3u, 2u,
+        )
+
+        val indexBuffer = IndexBuffer(gl).apply { upload(indices) }
+
         val vbo = VertexBuffer(gl).apply { upload(vertices) }
-        val vao = VertexArray(gl, vbo, VertexLayout(VertexAttribute(0, 2, FLOAT)))
+        val vao = VertexArray(
+            gl = gl,
+            vbo = vbo,
+            layout = VertexLayout(
+                VertexAttribute(0, 2, FLOAT),
+                VertexAttribute(1, 2, FLOAT)
+            ),
+            indexBuffer = indexBuffer
+        )
+
+        gl.enable(BLEND)
+        gl.blendFunc(ONE, ONE_MINUS_SRC_ALPHA)
 
         while (true) {
             awaitAnimationFrame()
@@ -77,7 +109,8 @@ class WebHost(
 
             shader.bind()
             vao.bind()
-            gl.drawArrays(TRIANGLES, 0, 3)
+            texture.bind(0)
+            gl.drawElements(TRIANGLES, 6, UNSIGNED_SHORT, 0)
 
             game.draw()
         }

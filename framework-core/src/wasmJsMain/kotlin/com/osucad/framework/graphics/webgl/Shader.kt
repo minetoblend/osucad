@@ -55,6 +55,10 @@ class Shader private constructor(
         gl.uniformMatrix3fv(location(name), transpose, matrix.toFloat32Array())
     }
 
+    fun setUniform(name: String, value: Int) {
+        gl.uniform1i(location(name), value)
+    }
+
     private fun location(name: String): WebGLUniformLocation? =
         when {
             name in uniformLocations -> uniformLocations[name]
