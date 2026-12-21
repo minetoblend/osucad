@@ -1,4 +1,4 @@
-package com.osucad.framework.core.math
+package com.osucad.framework.math
 
 import kotlin.math.sqrt
 

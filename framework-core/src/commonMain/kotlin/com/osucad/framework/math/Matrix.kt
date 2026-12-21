@@ -1,4 +1,4 @@
-package com.osucad.framework.core.math
+package com.osucad.framework.math
 
 /**
  * Mutable 2D affine transform. Maps a point `(x, y)` to:

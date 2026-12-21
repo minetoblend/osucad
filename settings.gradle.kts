@@ -13,3 +13,4 @@ enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 rootProject.name = "osucad"
 
 include(":framework-core")
+include(":framework-playground")

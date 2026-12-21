@@ -1,4 +1,4 @@
-package com.osucad.framework.core.math
+package com.osucad.framework.math
 
 import kotlin.jvm.JvmInline
 import kotlin.math.PI
