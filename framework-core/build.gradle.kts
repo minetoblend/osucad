@@ -15,6 +15,7 @@ kotlin {
     @OptIn(ExperimentalWasmDsl::class)
     wasmJs {
         browser()
+        compilerOptions.optIn.add("kotlin.js.ExperimentalWasmJsInterop")
     }
 
     sourceSets {
