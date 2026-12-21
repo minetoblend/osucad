@@ -1,0 +1,35 @@
+package com.osucad.framework.core.math
+
+import kotlin.jvm.JvmInline
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.math.tan
+
+private const val radiansToDegrees: Float = (180 / PI).toFloat()
+private const val degreesToRadians: Float = (PI / 180).toFloat()
+
+@JvmInline
+value class Angle(
+    private val radians: Float
+) {
+    val inRadians get() = radians
+    val inDegrees get() = degreesToRadians
+
+    fun cos(): Float = cos(radians)
+    fun sin(): Float = sin(radians)
+    fun tan(): Float = tan(radians)
+
+
+    companion object {
+        fun fromRadians(radians: Float): Angle = Angle(radians)
+        fun fromDegrees(degrees: Float): Angle = Angle(degrees * degreesToRadians)
+    }
+
+    val degrees get() = radians * radiansToDegrees
+}
+
+val Float.radians get() = Angle.fromRadians(this)
+val Float.degrees get() = Angle.fromDegrees(this)
+val Int.radians get() = Angle.fromRadians(this.toFloat())
+val Int.degrees get() = Angle.fromDegrees(this.toFloat())

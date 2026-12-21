@@ -1,0 +1,48 @@
+package com.osucad.framework.core.math
+
+import kotlin.math.sqrt
+
+data class Vector2(
+    val x: Float,
+    val y: Float,
+) {
+    constructor() : this(0f, 0f)
+    constructor(xy: Float) : this(xy, xy)
+    constructor(x: Int, y: Int) : this(x.toFloat(), y.toFloat())
+    constructor(xy: Int) : this(xy, xy)
+
+    operator fun unaryMinus() = Vector2(-x, -y)
+    operator fun plus(v: Vector2) = Vector2(x + v.x, y + v.y)
+    operator fun minus(v: Vector2) = Vector2(x - v.x, y - v.y)
+    operator fun times(v: Vector2) = Vector2(x * v.x, y * v.y)
+    operator fun div(v: Vector2) = Vector2(x / v.x, y / v.y)
+    operator fun times(f: Float) = Vector2(x * f, y * f)
+    operator fun div(f: Float) = Vector2(x / f, y / f)
+    operator fun times(i: Int) = Vector2(x * i, y * i)
+    operator fun div(i: Int) = Vector2(x / i, y / i)
+
+    val xx: Vector2 get() = Vector2(x, x)
+    val xy: Vector2 get() = Vector2(x, y)
+    val yy: Vector2 get() = Vector2(y, y)
+    val yx: Vector2 get() = Vector2(y, x)
+
+    val length: Float get() = sqrt(x * x + y * y)
+    val lengthSquared: Float get() = x * x + y * y
+
+    infix fun distanceTo(v: Vector2): Float {
+        val dx = x - v.x
+        val dy = y - v.y
+        return sqrt(dx * dx + dy * dy)
+    }
+
+    infix fun distanceToSquared(v: Vector2): Float {
+        val dx = x - v.x
+        val dy = y - v.y
+        return dx * dx + dy * dy
+    }
+
+    infix fun dot(v: Vector2) = x * v.x + y * v.y
+}
+
+operator fun Float.times(v: Vector2) = Vector2(this * v.x, this * v.y)
+operator fun Int.times(v: Vector2) = Vector2(this * v.x, this * v.y)
