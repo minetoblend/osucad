@@ -1,31 +1,15 @@
 package com.osucad.framework.platform
 
 import com.osucad.framework.Game
-import com.osucad.framework.graphics.webgl.Shader
-import com.osucad.framework.graphics.webgl.float32ArrayOf
-import js.buffer.ArrayBuffer
-import js.numbers.JsNumbers.toJsFloat
+import com.osucad.framework.graphics.webgl.*
 import js.numbers.plus
-import js.typedarrays.Float32Array
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import web.animations.awaitAnimationFrame
 import web.device.devicePixelRatio
 import web.dom.ElementId
 import web.dom.document
-import web.gl.ARRAY_BUFFER
-import web.gl.COLOR_BUFFER_BIT
-import web.gl.COMPILE_STATUS
-import web.gl.DEPTH_BUFFER_BIT
-import web.gl.FLOAT
-import web.gl.FRAGMENT_SHADER
-import web.gl.Float32List
-import web.gl.ID
-import web.gl.LINK_STATUS
-import web.gl.STATIC_DRAW
-import web.gl.TRIANGLES
-import web.gl.VERTEX_SHADER
-import web.gl.WebGL2RenderingContext
+import web.gl.*
 import web.html.HTMLCanvasElement
 import web.window.window
 
@@ -47,7 +31,7 @@ class WebHost(
             gl,
             """
             #version 300 es
-            in vec3 aPos;
+            layout(location = 0) in vec3 aPos;
             
             void main() {
                 gl_Position = vec4(aPos, 1.0);
@@ -70,17 +54,8 @@ class WebHost(
             0.5f, -0.5f, 0f,
         )
 
-        val vao = gl.createVertexArray()
-        gl.bindVertexArray(vao)
-
-        val buffer = gl.createBuffer()
-        gl.bindBuffer(ARRAY_BUFFER, buffer)
-        gl.bufferData(ARRAY_BUFFER, vertices, STATIC_DRAW)
-
-        gl.enableVertexAttribArray(0.toJsNumber())
-        val loc = shader.getAttribLocation("aPos")
-        gl.vertexAttribPointer(loc.toJsNumber(), 3, FLOAT, false, 0, 0)
-        gl.bindVertexArray(null)
+        val vbo = VertexBuffer(gl).apply { upload(vertices) }
+        val vao = VertexArray(gl, vbo, VertexLayout(VertexAttribute(0, 3, FLOAT)))
 
         while (true) {
             awaitAnimationFrame()
@@ -91,7 +66,7 @@ class WebHost(
             gl.clear(COLOR_BUFFER_BIT + DEPTH_BUFFER_BIT)
 
             shader.bind()
-            gl.bindVertexArray(vao)
+            vao.bind()
             gl.drawArrays(TRIANGLES, 0, 3)
 
             game.draw()
