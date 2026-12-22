@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-FileCopyrightText: 2026 Marvin Schürz
+
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 
 plugins {
