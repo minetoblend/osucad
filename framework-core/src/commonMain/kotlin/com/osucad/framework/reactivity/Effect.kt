@@ -60,8 +60,8 @@ class Effect(
     fun run() {
         val flags = flags
         if (
-            ReactiveFlags.Dirty in flags ||
-            (ReactiveFlags.Pending in flags && checkDirty(deps!!, this))
+            Dirty in flags ||
+            (Pending in flags && checkDirty(deps!!, this))
         ) {
             if (HasChildEffect in flags) {
                 var link = this.depsTail

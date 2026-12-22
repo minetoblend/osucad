@@ -6,6 +6,7 @@
 
 package com.osucad.framework.reactivity
 
+import com.osucad.framework.reactivity.ReactiveFlags.Companion.Mutable
 import kotlin.properties.ReadWriteProperty
 import kotlin.reflect.KProperty
 
@@ -17,7 +18,7 @@ class Ref<T>(
 
     var value: T
         get() {
-            if (ReactiveFlags.Dirty in flags) {
+            if (Dirty in flags) {
                 if (update()) {
                     val subs = this.subs
                     if (subs != null) {
@@ -35,7 +36,7 @@ class Ref<T>(
             val wasEqual = value == pendingValue
             pendingValue = value
             if (!wasEqual) {
-                flags = ReactiveFlags.Mutable + ReactiveFlags.Dirty
+                flags = Mutable + Dirty
                 val subs = this.subs
                 if (subs != null) {
                     propagate(subs, runDepth != 0)
@@ -54,7 +55,7 @@ class Ref<T>(
     }
 
     override fun update(): Boolean {
-        flags = ReactiveFlags.Mutable
+        flags = Mutable
 
         val didEqual = currentValue == pendingValue
         currentValue = pendingValue

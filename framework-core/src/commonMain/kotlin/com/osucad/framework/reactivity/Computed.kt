@@ -78,7 +78,7 @@ class Computed<T>(
             return oldValue != _value
         } finally {
             setActiveSub(prevSub)
-            flags -= ReactiveFlags.RecursedCheck
+            flags -= RecursedCheck
             purgeDeps(this)
         }
     }

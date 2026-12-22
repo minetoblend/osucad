@@ -40,7 +40,7 @@ class EffectScope : ReactiveNode(flags = Mutable), Disposable {
             return
 
         isDisposed = true
-        flags = ReactiveFlags.None
+        flags = None
         disposeAllDepsInReverse(this)
         val sub = this.subs
         if (sub != null)
