@@ -3,13 +3,10 @@
 package com.osucad.framework.platform
 
 import com.osucad.framework.Game
-import com.osucad.framework.graphics.rendering.Attribute
-import com.osucad.framework.graphics.rendering.Buffer
-import com.osucad.framework.graphics.rendering.Geometry
-import com.osucad.framework.graphics.rendering.IndexBufferFormat
-import com.osucad.framework.graphics.rendering.IndexBufferLayout
-import com.osucad.framework.graphics.rendering.NativeBuffer
-import com.osucad.framework.graphics.rendering.VertexBufferLayout
+import com.osucad.framework.graphics.rendering.*
+import com.osucad.framework.graphics.rendering.textures.Texture
+import com.osucad.framework.graphics.rendering.textures.TextureStyle
+import com.osucad.framework.graphics.rendering.textures.fromUrl
 import com.osucad.framework.graphics.webgl.*
 import com.osucad.framework.math.Matrix
 import js.numbers.plus
@@ -39,7 +36,7 @@ class WebHost(
         canvas.height = (window.innerHeight * devicePixelRatio).toInt()
 
         // TODO: get the fuck rid of this as it's leaded from the playground resources folder
-        val texture = Texture.fromUrl(gl, "textures/test-pattern.png")
+        val texture = Texture.fromUrl("textures/test-pattern.png")
 
         val shader = Shader(
             gl,
@@ -81,6 +78,7 @@ class WebHost(
 
         val bufferSystem = GlBufferSystem(gl)
         val geometrySystem = GlGeometrySystem(gl, bufferSystem)
+        val textureSystem = GlTextureSystem(gl)
 
         val geometry = Geometry(
             persistentListOf(
@@ -135,7 +133,7 @@ class WebHost(
 
             shader.bind()
             geometrySystem.bind(geometry)
-            texture.bind(0)
+            textureSystem.bind(texture.source)
             gl.drawElements(TRIANGLES, 6, UNSIGNED_SHORT, 0)
 
             game.draw()

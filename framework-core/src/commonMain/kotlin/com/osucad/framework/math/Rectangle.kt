@@ -1,0 +1,21 @@
+package com.osucad.framework.math
+
+data class Rectangle(
+    val x: Float,
+    val y: Float,
+    val width: Float,
+    val height: Float,
+) {
+    operator fun times(f: Float): Rectangle = Rectangle(x * f, y * f, width * f, height * f)
+    operator fun times(v: Vector2I): Rectangle = Rectangle(x * v.x, y * v.y, width * v.x, height * v.y)
+    operator fun times(v: Vector2): Rectangle = Rectangle(x * v.x, y * v.y, width * v.x, height * v.y)
+
+    operator fun div(f: Float): Rectangle = Rectangle(x / f, y / f, width / f, height / f)
+    operator fun div(v: Vector2I): Rectangle = Rectangle(x / v.x, y / v.y, width / v.x, height / v.y)
+    operator fun div(v: Vector2): Rectangle = Rectangle(x / v.x, y / v.y, width / v.x, height / v.y)
+
+    val left: Float get() = x
+    val top: Float get() = y + height
+    val right: Float get() = x + width
+    val bottom: Float get() = y + height
+}

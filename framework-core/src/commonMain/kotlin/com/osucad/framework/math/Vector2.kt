@@ -1,11 +1,16 @@
 package com.osucad.framework.math
 
+import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 data class Vector2(
     val x: Float,
     val y: Float,
 ) {
+    companion object {
+        val Zero = Vector2(0f, 0f)
+    }
+
     constructor() : this(0f, 0f)
     constructor(xy: Float) : this(xy, xy)
     constructor(x: Int, y: Int) : this(x.toFloat(), y.toFloat())
@@ -42,6 +47,11 @@ data class Vector2(
     }
 
     infix fun dot(v: Vector2) = x * v.x + y * v.y
+
+    fun roundToVector2I() = Vector2I(
+        x.roundToInt(),
+        y.roundToInt(),
+    )
 }
 
 operator fun Float.times(v: Vector2) = Vector2(this * v.x, this * v.y)

@@ -1,0 +1,88 @@
+package com.osucad.framework.graphics.webgl
+
+import com.osucad.framework.graphics.rendering.textures.AddressMode
+import com.osucad.framework.graphics.rendering.textures.TextureFilter
+import com.osucad.framework.graphics.rendering.textures.TextureSource
+import com.osucad.framework.graphics.rendering.textures.TextureStyle
+import com.osucad.framework.utils.throwIfDisposed
+import web.gl.*
+
+
+class GlTextureSystem(
+    private val gl: WebGL2RenderingContext
+) {
+    private class TextureEntry(
+        val glTexture: WebGLTexture,
+        var version: Int,
+    )
+
+    private val entries = HashMap<TextureSource, TextureEntry>()
+    private val samplers = HashMap<TextureStyle, WebGLSampler>()
+
+    fun bind(source: TextureSource, unit: Int = 0) {
+        source.throwIfDisposed()
+        gl.activeTexture(textureUnit(unit))
+
+        val entry = getEntry(source)
+        val sampler = getSampler(source.style)
+
+        gl.bindTexture(TEXTURE_2D, entry.glTexture)
+        gl.bindSampler(unit.toJsNumber(), sampler)
+    }
+
+    private fun getEntry(source: TextureSource): TextureEntry {
+        return entries.getOrPut(source) {
+            TextureEntry(
+                glTexture = gl.createTexture(),
+                version = -1
+            ).also {
+                source.onDispose += ::onSourceDisposed
+            }
+        }.also {
+            if (it.version != source.version)
+                uploadTexture(it, source)
+        }
+    }
+
+    private fun uploadTexture(entry: TextureEntry, source: TextureSource) {
+        gl.bindTexture(TEXTURE_2D, entry.glTexture)
+        when (source) {
+            is Bitmap -> {
+                gl.texImage2D(TEXTURE_2D, 0, RGBA8, RGBA, UNSIGNED_BYTE, source.bitmap.image)
+            }
+        }
+        entry.version = source.version
+    }
+
+    private fun onSourceDisposed(source: TextureSource) {
+        entries.remove(source)?.let {
+            gl.deleteTexture(it.glTexture)
+        }
+    }
+
+    private fun getSampler(style: TextureStyle): WebGLSampler {
+        return samplers.getOrPut(style) {
+            val sampler = gl.createSampler()
+
+            gl.samplerParameteri(sampler, TEXTURE_MAG_FILTER, style.magFilter.glEnum.toInt())
+            gl.samplerParameteri(sampler, TEXTURE_MIN_FILTER, style.minFilter.glEnum.toInt())
+            gl.samplerParameteri(sampler, TEXTURE_WRAP_S, style.addressModeU.glEnum.toInt())
+            gl.samplerParameteri(sampler, TEXTURE_WRAP_T, style.addressModeV.glEnum.toInt())
+
+            sampler
+        }
+    }
+
+    private val TextureFilter.glEnum
+        get() = when (this) {
+            Linear -> LINEAR
+            Nearest -> NEAREST
+        }
+
+    private val AddressMode.glEnum
+        get() = when (this) {
+            ClampToEdge -> CLAMP_TO_EDGE
+            Repeat -> REPEAT
+            MirrorRepeat -> MIRRORED_REPEAT
+        }
+}
