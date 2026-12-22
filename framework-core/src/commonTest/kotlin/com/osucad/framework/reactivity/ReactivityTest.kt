@@ -159,4 +159,49 @@ class ReactivityTest {
         assertEquals(2, dRuns)
         assertEquals([4, 7], seen)
     }
+
+    @Test
+    fun testEffectScopes() {
+        val scope = EffectScope()
+        var count by Ref(0)
+
+        var runs = 0
+        scope.run {
+            effect {
+                count
+                runs++
+            }
+        }
+
+        assertEquals(1, runs)
+
+        count++
+        assertEquals(2, runs)
+
+        scope.dispose()
+
+        count++
+        assertEquals(2, runs)
+    }
+
+    @Test
+    fun testEffectScopeInsideEffect() {
+        var trigger by Ref(0)
+        var count by Ref(0)
+        var innerRuns = 0
+
+        effect {
+            trigger
+            effectScope {
+                effect { count; innerRuns++ }
+            }
+        }
+        assertEquals(1, innerRuns)
+
+        trigger++
+        assertEquals(2, innerRuns)
+
+        count++
+        assertEquals(3, innerRuns)
+    }
 }

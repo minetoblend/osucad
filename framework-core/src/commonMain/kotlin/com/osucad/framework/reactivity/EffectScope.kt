@@ -3,4 +3,44 @@
 
 package com.osucad.framework.reactivity
 
-class EffectScope
+import com.osucad.framework.utils.Disposable
+import com.osucad.framework.utils.throwIfDisposed
+
+fun effectScope(block: () -> Unit): EffectScope {
+    return EffectScope().also { it.run(block) }
+}
+
+class EffectScope : ReactiveNode(flags = Mutable), Disposable {
+    init {
+        activeSub?.let { parent ->
+            link(this, parent, 0)
+        }
+    }
+
+    inline fun <T> run(block: () -> T): T {
+        throwIfDisposed()
+        val prevSub = setActiveSub(this)
+        return try {
+            block()
+        } finally {
+            setActiveSub(prevSub)
+        }
+    }
+
+    override fun unwatched() = dispose()
+
+    override var isDisposed = false
+        private set
+
+    override fun dispose() {
+        if (isDisposed)
+            return
+
+        isDisposed = true
+        flags = ReactiveFlags.None
+        disposeAllDepsInReverse(this)
+        val sub = this.subs
+        if (sub != null)
+            unlink(sub)
+    }
+}

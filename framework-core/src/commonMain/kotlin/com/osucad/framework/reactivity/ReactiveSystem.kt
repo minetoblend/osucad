@@ -20,7 +20,8 @@ internal val queued = mutableListOf<Effect>()
 internal var activeSub: ReactiveNode? = null
     private set
 
-fun setActiveSub(sub: ReactiveNode?): ReactiveNode? {
+@PublishedApi
+internal fun setActiveSub(sub: ReactiveNode?): ReactiveNode? {
     val prevSub = activeSub
     activeSub = sub
     return prevSub
