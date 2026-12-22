@@ -15,7 +15,16 @@ data class Rectangle(
     operator fun div(v: Vector2): Rectangle = Rectangle(x / v.x, y / v.y, width / v.x, height / v.y)
 
     val left: Float get() = x
-    val top: Float get() = y + height
+    val top: Float get() = y
     val right: Float get() = x + width
     val bottom: Float get() = y + height
+
+    fun toQuad(): Quad = Quad(
+        topLeft = Vector2(left, top),
+        topRight = Vector2(right, top),
+        bottomLeft = Vector2(left, bottom),
+        bottomRight = Vector2(right, bottom)
+    )
+
 }
+

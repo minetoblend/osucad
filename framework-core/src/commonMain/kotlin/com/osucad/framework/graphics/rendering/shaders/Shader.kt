@@ -13,7 +13,7 @@ abstract class Shader(
     val textures: List<TextureBinding>
         field = mutableListOf<TextureBinding>()
 
-    protected fun <T: UniformGroup>group(group: T): T = group.also { groups += it }
+    protected fun <T : UniformGroup> group(group: T): T = group.also { groups += it }
 
     protected fun texture(name: String): TextureBinding {
         return TextureBinding(name).also { textures += it }
@@ -24,7 +24,6 @@ class TextureBinding(
     val name: String,
 ) : ReadWriteProperty<Shader, TextureSource?> {
     internal var value: TextureSource? = null
-        private set
 
     override fun getValue(
         thisRef: Shader, property: KProperty<*>

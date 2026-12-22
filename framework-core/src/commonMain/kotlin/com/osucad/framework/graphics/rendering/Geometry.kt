@@ -5,6 +5,7 @@ import com.osucad.framework.events.EventSource
 import com.osucad.framework.utils.Disposable
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toPersistentList
 
 class Attribute(
     val location: Int,
@@ -52,6 +53,11 @@ class Geometry(
     val layouts: ImmutableList<VertexBufferLayout>,
     val indexBuffer: IndexBufferLayout? = null,
 ) : Disposable {
+    constructor(
+        vararg layouts: VertexBufferLayout,
+        indexBuffer: IndexBufferLayout? = null,
+    ) : this(layouts.toPersistentList(), indexBuffer)
+
     val onDispose: EventSource<Geometry>
         field = Event()
 

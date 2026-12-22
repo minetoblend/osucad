@@ -1,5 +1,5 @@
 [versions]
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 kotlin-wrappers = "2026.12.3"
 kotlinx-coroutines = "1.11.0"
 kotlinx-collections-immutable = "0.5.2"
