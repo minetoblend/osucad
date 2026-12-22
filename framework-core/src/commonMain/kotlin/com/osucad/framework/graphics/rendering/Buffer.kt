@@ -21,6 +21,8 @@ class Buffer(
     val usage: BufferUsage,
     val isStatic: Boolean = false,
 ) : Disposable {
+    val byteSize: Int get() = data.byteSize
+
     var version = 0
         private set
 

@@ -4,6 +4,9 @@ package com.osucad.framework.platform
 
 import com.osucad.framework.Game
 import com.osucad.framework.graphics.rendering.*
+import com.osucad.framework.graphics.rendering.shaders.GlProgram
+import com.osucad.framework.graphics.rendering.shaders.GlobalUniforms
+import com.osucad.framework.graphics.rendering.shaders.Shader
 import com.osucad.framework.graphics.rendering.textures.Texture
 import com.osucad.framework.graphics.rendering.textures.TextureStyle
 import com.osucad.framework.graphics.rendering.textures.fromUrl
@@ -20,6 +23,7 @@ import web.dom.document
 import web.gl.*
 import web.html.HTMLCanvasElement
 import web.window.window
+import kotlin.collections.contains
 
 
 class WebHost(
@@ -35,48 +39,19 @@ class WebHost(
         canvas.width = (window.innerWidth * devicePixelRatio).toInt()
         canvas.height = (window.innerHeight * devicePixelRatio).toInt()
 
+        val renderer = GlRenderer(gl)
+
         // TODO: get the fuck rid of this as it's leaded from the playground resources folder
         val texture = Texture.fromUrl("textures/test-pattern.png")
 
-        val shader = Shader(
-            gl,
-            """
-            #version 300 es
-            layout(location = 0) in vec2 aPos;
-            layout(location = 1) in vec2 aUV;
-            
-            out vec2 vUV;
-            
-            uniform mat3 uProjection;
-            
-            void main() {
-                gl_Position = vec4((uProjection * vec3(aPos, 1.0)).xy, 0.0, 1.0);
-                vUV = aUV;
-            }
-        """.trimIndent(),
-            """
-            #version 300 es
-            precision highp float;
-            in vec2 vUV;
-            out vec4 fragColor;
-            
-            uniform sampler2D uTexture;
-            
-            void main() {
-                fragColor = texture(uTexture, vUV);
-            }
-        """.trimIndent()
-        )
+        val shader = DummyShader()
 
-        val matrix = Matrix.Identity
+        shader.globalUniforms.projection = Matrix.Identity
             .scale(2f / canvas.width, -2f / canvas.height)
             .translate(-1f, 1f)
 
-        shader.bind()
-        shader.setUniform("uProjection", matrix)
-        shader.setUniform("uTexture", 0)
+        shader.texture = texture.source
 
-        val renderer = GlRenderer(gl)
 
         val geometry = Geometry(
             persistentListOf(
@@ -127,7 +102,7 @@ class WebHost(
 
             renderer.beginFrame(canvas.width, canvas.height)
 
-            shader.bind()
+            renderer.shaders.bind(shader)
             renderer.geometry.bind(geometry)
             renderer.textures.bind(texture.source)
             gl.drawElements(TRIANGLES, 6, UNSIGNED_SHORT, 0)
@@ -137,4 +112,41 @@ class WebHost(
             renderer.endFrame()
         }
     }
+}
+
+private class DummyShader : Shader(
+    GlProgram(
+        vertexSource = """
+            #version 300 es
+            layout(location = 0) in vec2 aPos;
+            layout(location = 1) in vec2 aUV;
+            
+            out vec2 vUV;
+            
+            layout(std140)
+            uniform GlobalUniforms {
+                mat3 uProjection;
+            };
+            
+            void main() {
+                gl_Position = vec4((uProjection * vec3(aPos, 1.0)).xy, 0.0, 1.0);
+                vUV = aUV;
+            }
+        """.trimIndent(),
+        fragmentSource = """
+            #version 300 es
+            precision highp float;
+            in vec2 vUV;
+            out vec4 fragColor;
+            
+            uniform sampler2D uTexture;
+            
+            void main() {
+                fragColor = texture(uTexture, vUV);
+            }
+        """.trimIndent()
+    )
+) {
+    var globalUniforms = group(GlobalUniforms())
+    var texture by texture("uTexture")
 }

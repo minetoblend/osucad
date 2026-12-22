@@ -20,10 +20,15 @@ class GlTextureSystem(
     private val entries = HashMap<TextureSource, TextureEntry>()
     private val samplers = HashMap<TextureStyle, WebGLSampler>()
 
-    fun bind(source: TextureSource, unit: Int = 0) {
+    fun bind(source: TextureSource?, unit: Int = 0) {
         throwIfDisposed()
-        source.throwIfDisposed()
+        source?.throwIfDisposed()
         gl.activeTexture(textureUnit(unit))
+        if (source == null) {
+            gl.bindTexture(TEXTURE_2D, null)
+            return
+        }
+
 
         val entry = getEntry(source)
         val sampler = getSampler(source.style)

@@ -12,6 +12,7 @@ class GlRenderer(
     val buffers = GlBufferSystem(gl)
     val geometry = GlGeometrySystem(gl, buffers)
     val textures = GlTextureSystem(gl)
+    val shaders = GlShaderSystem(gl, buffers, textures)
 
     fun beginFrame(width: Int, height: Int) {
         gl.viewport(0, 0, width, height)
@@ -34,5 +35,6 @@ class GlRenderer(
         geometry.dispose()
         buffers.dispose()
         textures.dispose()
+        shaders.dispose()
     }
 }

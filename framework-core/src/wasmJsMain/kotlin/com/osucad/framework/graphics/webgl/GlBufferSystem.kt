@@ -58,6 +58,11 @@ class GlBufferSystem(
         }
     }
 
+    fun bindUniformBuffer(buffer: Buffer, index: Int) {
+        bind(buffer)
+        gl.bindBufferBase(UNIFORM_BUFFER, index.toJsNumber(), glBuffers[buffer]!!.buffer)
+    }
+
     private fun onBufferDisposed(buffer: Buffer) {
         glBuffers.remove(buffer)?.let { glBuffer ->
             gl.deleteBuffer(glBuffer.buffer)
