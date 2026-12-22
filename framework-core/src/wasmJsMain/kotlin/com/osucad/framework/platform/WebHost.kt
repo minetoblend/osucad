@@ -76,9 +76,7 @@ class WebHost(
         shader.setUniform("uProjection", matrix)
         shader.setUniform("uTexture", 0)
 
-        val bufferSystem = GlBufferSystem(gl)
-        val geometrySystem = GlGeometrySystem(gl, bufferSystem)
-        val textureSystem = GlTextureSystem(gl)
+        val renderer = GlRenderer(gl)
 
         val geometry = Geometry(
             persistentListOf(
@@ -127,16 +125,16 @@ class WebHost(
             awaitAnimationFrame()
             game.update()
 
-            gl.viewport(0, 0, canvas.width, canvas.height)
-            gl.clearColor(0f, 0f, 0f, 1f)
-            gl.clear(COLOR_BUFFER_BIT + DEPTH_BUFFER_BIT)
+            renderer.beginFrame(canvas.width, canvas.height)
 
             shader.bind()
-            geometrySystem.bind(geometry)
-            textureSystem.bind(texture.source)
+            renderer.geometry.bind(geometry)
+            renderer.textures.bind(texture.source)
             gl.drawElements(TRIANGLES, 6, UNSIGNED_SHORT, 0)
 
             game.draw()
+
+            renderer.endFrame()
         }
     }
 }

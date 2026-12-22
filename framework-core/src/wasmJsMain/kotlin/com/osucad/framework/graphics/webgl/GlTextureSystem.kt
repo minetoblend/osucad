@@ -4,13 +4,14 @@ import com.osucad.framework.graphics.rendering.textures.AddressMode
 import com.osucad.framework.graphics.rendering.textures.TextureFilter
 import com.osucad.framework.graphics.rendering.textures.TextureSource
 import com.osucad.framework.graphics.rendering.textures.TextureStyle
+import com.osucad.framework.utils.Disposable
 import com.osucad.framework.utils.throwIfDisposed
 import web.gl.*
 
 
 class GlTextureSystem(
     private val gl: WebGL2RenderingContext
-) {
+) : Disposable {
     private class TextureEntry(
         val glTexture: WebGLTexture,
         var version: Int,
@@ -20,6 +21,7 @@ class GlTextureSystem(
     private val samplers = HashMap<TextureStyle, WebGLSampler>()
 
     fun bind(source: TextureSource, unit: Int = 0) {
+        throwIfDisposed()
         source.throwIfDisposed()
         gl.activeTexture(textureUnit(unit))
 
@@ -85,4 +87,24 @@ class GlTextureSystem(
             Repeat -> REPEAT
             MirrorRepeat -> MIRRORED_REPEAT
         }
+
+    override var isDisposed = false
+        private set
+
+    override fun dispose() {
+        if (isDisposed)
+            return
+
+        isDisposed = true
+
+        for ((source, entry) in entries) {
+            source.onDispose -= ::onSourceDisposed
+            gl.deleteTexture(entry.glTexture)
+        }
+        entries.clear()
+
+        for ((_, sampler) in samplers)
+            gl.deleteSampler(sampler)
+        samplers.clear()
+    }
 }

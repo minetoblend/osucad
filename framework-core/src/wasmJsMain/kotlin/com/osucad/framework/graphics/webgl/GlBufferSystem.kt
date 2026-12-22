@@ -2,6 +2,7 @@ package com.osucad.framework.graphics.webgl
 
 import com.osucad.framework.graphics.rendering.Buffer
 import com.osucad.framework.graphics.rendering.BufferUsage
+import com.osucad.framework.utils.Disposable
 import com.osucad.framework.utils.throwIfDisposed
 import web.gl.ARRAY_BUFFER
 import web.gl.DYNAMIC_DRAW
@@ -10,10 +11,11 @@ import web.gl.STATIC_DRAW
 import web.gl.UNIFORM_BUFFER
 import web.gl.WebGL2RenderingContext
 import web.gl.WebGLBuffer
+import kotlin.collections.iterator
 
 class GlBufferSystem(
     private val gl: WebGL2RenderingContext,
-) {
+) : Disposable {
     private class BufferState(
         val buffer: WebGLBuffer,
         var version: Int,
@@ -25,6 +27,7 @@ class GlBufferSystem(
     fun bind(
         buffer: Buffer,
     ) {
+        throwIfDisposed()
         buffer.throwIfDisposed()
 
         val glBuffer = glBuffers.getOrPut(buffer) {
@@ -67,4 +70,20 @@ class GlBufferSystem(
             BufferUsage.Index -> ELEMENT_ARRAY_BUFFER
             BufferUsage.Uniform -> UNIFORM_BUFFER
         }
+
+    override var isDisposed = false
+        private set
+
+    override fun dispose() {
+        if (isDisposed)
+            return
+
+        isDisposed = true
+
+        for ((buffer, entry) in glBuffers) {
+            gl.deleteBuffer(entry.buffer)
+            buffer.onDispose -= ::onBufferDisposed
+        }
+        glBuffers.clear()
+    }
 }

@@ -2,16 +2,19 @@ package com.osucad.framework.graphics.webgl
 
 import com.osucad.framework.graphics.rendering.Geometry
 import com.osucad.framework.graphics.rendering.VertexFormat
+import com.osucad.framework.utils.Disposable
 import com.osucad.framework.utils.throwIfDisposed
 import web.gl.*
+import kotlin.collections.iterator
 
 class GlGeometrySystem(
     private val gl: WebGL2RenderingContext,
     private val bufferSystem: GlBufferSystem,
-) {
+) : Disposable {
     private val glGeometries = HashMap<Geometry, WebGLVertexArrayObject>()
 
     fun bind(geometry: Geometry) {
+        throwIfDisposed()
         geometry.throwIfDisposed()
 
         val vao = glGeometries.getOrPut(geometry) {
@@ -48,7 +51,7 @@ class GlGeometrySystem(
                 }
             }
 
-            geometry.onDispose += ::onGeometryDispose
+            geometry.onDispose += ::onGeometryDisposed
 
             vao
         }
@@ -61,7 +64,7 @@ class GlGeometrySystem(
         geometry.indexBuffer?.let { bufferSystem.bind(it.buffer) }
     }
 
-    private fun onGeometryDispose(geometry: Geometry) {
+    private fun onGeometryDisposed(geometry: Geometry) {
         glGeometries.remove(geometry)?.let {
             gl.deleteVertexArray(it)
         }
@@ -77,4 +80,20 @@ class GlGeometrySystem(
             Unorm8x4 -> UNSIGNED_BYTE
             Uint32 -> UNSIGNED_INT
         }
+
+    override var isDisposed = false
+        private set
+
+    override fun dispose() {
+        if (isDisposed)
+            return
+
+        isDisposed = true
+
+        for ((geometry, vao) in glGeometries) {
+            gl.deleteVertexArray(vao)
+            geometry.onDispose -= ::onGeometryDisposed
+        }
+        glGeometries.clear()
+    }
 }
