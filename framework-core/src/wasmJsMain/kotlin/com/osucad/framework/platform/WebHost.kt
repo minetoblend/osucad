@@ -41,7 +41,7 @@ class WebHost(
 
         val renderer = GlRenderer(gl)
 
-        // TODO: get the fuck rid of this as it's leaded from the playground resources folder
+        // TODO: get the fuck rid of this as it's loaded from the playground resources folder
         val texture = Texture.fromUrl("textures/test-pattern.png")
 
         val shader = DummyShader()
