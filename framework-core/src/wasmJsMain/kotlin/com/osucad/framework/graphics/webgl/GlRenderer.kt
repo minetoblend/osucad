@@ -6,27 +6,17 @@ package com.osucad.framework.graphics.webgl
 import com.osucad.framework.graphics.rendering.Geometry
 import com.osucad.framework.graphics.rendering.Renderer
 import com.osucad.framework.graphics.rendering.Topology
-import com.osucad.framework.graphics.rendering.batching.Batcher
 import com.osucad.framework.graphics.rendering.shaders.GlobalUniforms
 import com.osucad.framework.graphics.rendering.shaders.Shader
 import com.osucad.framework.math.Matrix
 import com.osucad.framework.platform.CanvasSurface
 import com.osucad.framework.utils.Disposable
 import js.numbers.plus
-import web.gl.BLEND
-import web.gl.COLOR_BUFFER_BIT
-import web.gl.DEPTH_BUFFER_BIT
-import web.gl.ID
-import web.gl.ONE
-import web.gl.ONE_MINUS_SRC_ALPHA
-import web.gl.TRIANGLES
-import web.gl.UNSIGNED_INT
-import web.gl.UNSIGNED_SHORT
-import web.gl.WebGL2RenderingContext
+import web.gl.*
 
 class GlRenderer(
     private val surface: CanvasSurface,
-) : Renderer, Disposable {
+) : Renderer(), Disposable {
     private val gl = surface.canvas.getContext(WebGL2RenderingContext.ID)
         ?: error("WebGL2 is not supported")
 
@@ -34,10 +24,6 @@ class GlRenderer(
     val geometry = GlGeometrySystem(gl, buffers)
     val textures = GlTextureSystem(gl)
     val shaders = GlShaderSystem(gl, buffers, textures)
-
-    override val uniforms = GlobalUniforms()
-
-    val batcher = Batcher(this, numTextures = 16, globalUniforms = uniforms, maxQuads = 1024)
 
     fun beginFrame() {
         uniforms.projection = Matrix.Identity

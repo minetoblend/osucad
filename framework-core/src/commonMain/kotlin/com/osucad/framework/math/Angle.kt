@@ -23,8 +23,13 @@ value class Angle(
     fun sin(): Float = sin(radians)
     fun tan(): Float = tan(radians)
 
+    operator fun plus(angle: Angle): Angle = Angle(radians + angle.radians)
+    operator fun minus(angle: Angle): Angle = Angle(radians - angle.radians)
+
 
     companion object {
+        val Zero = Angle(0f)
+
         fun fromRadians(radians: Float): Angle = Angle(radians)
         fun fromDegrees(degrees: Float): Angle = Angle(degrees * degreesToRadians)
     }

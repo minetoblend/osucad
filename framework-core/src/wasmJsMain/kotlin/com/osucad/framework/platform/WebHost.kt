@@ -4,12 +4,12 @@
 package com.osucad.framework.platform
 
 import com.osucad.framework.Game
+import com.osucad.framework.graphics.Sprite
+import com.osucad.framework.graphics.rendering.pipes.SpritePipe
 import com.osucad.framework.graphics.rendering.textures.Texture
 import com.osucad.framework.graphics.rendering.textures.fromUrl
 import com.osucad.framework.graphics.webgl.GlRenderer
-import com.osucad.framework.math.Color4
-import com.osucad.framework.math.Matrix
-import com.osucad.framework.math.Rectangle
+import com.osucad.framework.math.degrees
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import web.animations.awaitAnimationFrame
@@ -27,22 +27,25 @@ class WebHost(
         val surface = CanvasSurface(canvas)
         val renderer = GlRenderer(surface)
 
-        // TODO: get the fuck rid of this as it's loaded from the playground resources folder
-        val texture = Texture.fromUrl("textures/test-pattern.png")
+
+        val sprite = Sprite {
+            x = 300f
+            y = 300f
+
+            // TODO: get the fuck rid of this as it's loaded from the playground resources folder
+            texture = Texture.fromUrl("textures/test-pattern.png")
+            color = Orange
+        }
 
         while (true) {
             awaitAnimationFrame()
             game.update()
+            sprite.rotation += 1.degrees
 
             surface.beginFrame()
             renderer.beginFrame()
 
-            renderer.batcher.drawQuad(
-                texture = texture,
-                matrix = Matrix.Identity,
-                quad = Rectangle(100f, 100f, 256f, 256f).toQuad(),
-                color = Color4.White,
-            )
+            renderer.draw(sprite)
 
             game.draw()
 
