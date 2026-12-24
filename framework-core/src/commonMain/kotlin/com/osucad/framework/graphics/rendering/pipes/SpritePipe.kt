@@ -22,6 +22,6 @@ class SpritePipe(
             color = drawable.color,
         )
 
-        renderer.pipes[BatchPipe].addToBatch(batchableSprite, instructionSet)
+        renderer.pipes[BatchPipe].addToBatch(batchableSprite)
     }
 }

@@ -13,40 +13,24 @@ class BatchPipe(private val renderer: Renderer) : InstructionPipe<Batch> {
 
     private val batcher = Batcher(renderer, numTextures = 16, globalUniforms = renderer.uniforms, maxQuads = 1024)
 
-    private var activeBatch: Batch? = null
-
     init {
         renderer.renderStart += {
-            activeBatch = null
+            batcher.begin()
         }
     }
 
-    fun addToBatch(batchable: BatchableSprite, instructionSet: InstructionSet) {
-        val batch = when (val batch = activeBatch) {
-            null -> Batch().also {
-                activeBatch = it
-                instructionSet += it
-            }
-
-            else -> batch
-        }
-
-        batch.objects += batchable
+    fun addToBatch(batchable: BatchableSprite) {
+        batcher.add(batchable)
     }
 
-    fun breakBatch() {
-        activeBatch = null
+    fun breakBatch(instructionSet: InstructionSet) {
+        batcher.breakBatch(instructionSet)
     }
 
     override fun execute(instruction: Batch) {
         if (instruction.objects.isEmpty())
             return
 
-        val objects = instruction.objects
-
-        batcher.begin()
-        for (i in objects.indices)
-            batcher.drawQuad(objects[i])
-        batcher.end()
+        batcher.executeBatch(instruction)
     }
 }

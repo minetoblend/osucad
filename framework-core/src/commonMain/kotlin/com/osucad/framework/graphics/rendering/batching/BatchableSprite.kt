@@ -11,4 +11,6 @@ data class BatchableSprite(
     var quad: Quad,
     var texture: Texture,
     var color: Color4,
-)
+) {
+    internal var offset = 0
+}

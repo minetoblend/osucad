@@ -4,9 +4,14 @@
 package com.osucad.framework.graphics.rendering.batching
 
 import com.osucad.framework.graphics.rendering.pipes.Instruction
+import com.osucad.framework.graphics.rendering.textures.TextureSource
 
 class Batch : Instruction {
     override val pipe = BatchPipe
 
     val objects = mutableListOf<BatchableSprite>()
+    val textures = mutableListOf<TextureSource>()
+    var start = -1
+
+    val size get() = objects.size
 }

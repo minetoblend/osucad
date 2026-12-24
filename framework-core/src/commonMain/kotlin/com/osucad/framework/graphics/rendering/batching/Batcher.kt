@@ -4,6 +4,7 @@
 package com.osucad.framework.graphics.rendering.batching
 
 import com.osucad.framework.graphics.rendering.*
+import com.osucad.framework.graphics.rendering.pipes.InstructionSet
 import com.osucad.framework.graphics.rendering.shaders.GlobalUniforms
 import com.osucad.framework.graphics.rendering.textures.TextureSource
 import com.osucad.framework.math.Color4
@@ -76,79 +77,128 @@ class Batcher(
             format = Uint16,
         ),
     )
-    private var quadCount = 0
-    private val textureSlots = LinkedHashMap<TextureSource, UInt>()
 
     fun begin() {
-        quadCount = 0
-        textureSlots.clear()
+        quads.clear()
+        quadCursor = 0
     }
 
-    fun drawQuad(batchable: BatchableSprite) {
-        if (quadCount >= maxQuads)
-            flush()
+    private val quads = mutableListOf<BatchableSprite>()
+    private var dirty = false
+    private var quadCursor = 0
 
-        (val texture, val quad, val color) = batchable
 
-        val textureIndex = when {
-            texture.source in textureSlots -> textureSlots[texture.source]!!
-            else -> {
-                if (textureSlots.size >= numTextures)
-                    flush()
+    fun add(batchable: BatchableSprite) {
+        check(quadCursor < maxQuads)
 
-                textureSlots.size.toUInt().also { textureSlots[texture.source] = it }
-            }
+        batchable.offset = quadCursor++
+        quads += batchable
+    }
+
+    fun updateElement(batchable: BatchableSprite) {
+        // TODO
+    }
+
+    fun breakBatch(instructionSet: InstructionSet) {
+        if (quads.isEmpty())
+            return
+
+        dirty = true
+        val textureSlots = LinkedHashMap<TextureSource, UInt>()
+
+        var batch = Batch()
+        batch.start = quads.first().offset
+
+        fun finishBatch() {
+            if (batch.objects.isEmpty())
+                return
+
+            val end = batch.objects.last().offset
+
+            instructionSet += batch
+            batch = Batch()
+            batch.start = end + 1
+            textureSlots.clear()
         }
+
+        for (i in quads.indices) {
+            val batchable = quads[i]
+
+            val texture = batchable.texture
+            val source = texture.source
+
+            val textureId = when {
+                source in textureSlots -> textureSlots[source]!!
+                else -> {
+                    if (textureSlots.size >= numTextures)
+                        finishBatch()
+
+                    val textureId = batch.textures.size.toUInt()
+                    batch.textures += source
+                    textureSlots[source] = textureId
+                    textureId
+                }
+            }
+
+            batch.objects += batchable
+            packQuadAttributes(vertexBuffer.data, batchable.offset * 96, batchable, textureId)
+        }
+
+        quads.clear()
+        finishBatch()
+    }
+
+    private fun packQuadAttributes(
+        buffer: NativeBuffer,
+        offset: Int,
+        batchable: BatchableSprite,
+        textureId: UInt,
+    ) {
+        (val texture, val quad, val color) = batchable
 
         (val topLeft, val topRight, val bottomLeft, val bottomRight) = quad
 
         val premultiplied = color.premultiplied()
 
-        val offset = quadCount * 24 * 4
-
-        val vertices = vertexBuffer.data
-
-        vertices.writeVertex(
+        buffer.writeVertex(
             offset,
             topLeft.x,
             topLeft.y,
             texture.uvRect.left,
             texture.uvRect.top,
             premultiplied,
-            textureIndex,
+            textureId,
         )
 
-        vertices.writeVertex(
+        buffer.writeVertex(
             offset + 24,
             topRight.x,
             topRight.y,
             texture.uvRect.right,
             texture.uvRect.top,
             premultiplied,
-            textureIndex,
+            textureId,
         )
 
-        vertices.writeVertex(
+        buffer.writeVertex(
             offset + 48,
             bottomLeft.x,
             bottomLeft.y,
             texture.uvRect.left,
             texture.uvRect.bottom,
             premultiplied,
-            textureIndex,
+            textureId,
         )
 
-        vertices.writeVertex(
+        buffer.writeVertex(
             offset + 72,
             bottomRight.x,
             bottomRight.y,
             texture.uvRect.right,
             texture.uvRect.bottom,
             premultiplied,
-            textureIndex,
+            textureId,
         )
-
-        quadCount++
     }
 
     private fun NativeBuffer.writeVertex(
@@ -169,21 +219,15 @@ class Batcher(
     }
 
 
-    fun end() {
-        flush()
-    }
+    fun executeBatch(batch: Batch) {
+        if (dirty) {
+            vertexBuffer.invalidate()
+            dirty = false
+        }
 
-    private fun flush() {
-        if (quadCount == 0)
-            return
+        for (i in batch.textures.indices)
+            shader.textures[i].value = batch.textures[i]
 
-        for ([source, index] in textureSlots)
-            shader.textures[index.toInt()].value = source
-
-        vertexBuffer.invalidate()
-        renderer.draw(geometry, shader, TriangleList, 0, quadCount * 6)
-
-        textureSlots.clear()
-        quadCount = 0
+        renderer.draw(geometry, shader, TriangleList, batch.start * 6, batch.size * 6)
     }
 }

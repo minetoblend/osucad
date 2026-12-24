@@ -7,6 +7,7 @@ import com.osucad.framework.events.Event
 import com.osucad.framework.events.EventSource
 import com.osucad.framework.graphics.Drawable
 import com.osucad.framework.graphics.rendering.batching.BatchPipe
+import com.osucad.framework.graphics.rendering.batching.Batcher
 import com.osucad.framework.graphics.rendering.pipes.DrawablePipe
 import com.osucad.framework.graphics.rendering.pipes.Instruction
 import com.osucad.framework.graphics.rendering.pipes.InstructionPipe
@@ -34,12 +35,12 @@ abstract class Renderer {
     protected abstract fun beginFrameImplementation()
 
     fun endFrame() {
+        pipes[BatchPipe].breakBatch(instructionSet)
         instructionSet.forEach {
             @Suppress("UNCHECKED_CAST")
             val pipe = pipes[it.pipe] as InstructionPipe<Instruction>
             pipe.execute(it)
         }
-
         renderEnd(Unit)
         endFrameImplementation()
     }

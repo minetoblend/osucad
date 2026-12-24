@@ -36,6 +36,11 @@ class WebHost(
             color = Orange
         }
 
+        val sprite2 = Sprite {
+            // TODO: get the fuck rid of this as it's loaded from the playground resources folder
+            texture = Texture.fromUrl("textures/circle.png")
+        }
+
         while (true) {
             awaitAnimationFrame()
             game.update()
@@ -45,6 +50,7 @@ class WebHost(
             renderer.beginFrame()
 
             renderer.render(sprite)
+            renderer.render(sprite2)
 
             game.draw()
 
