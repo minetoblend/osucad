@@ -6,11 +6,9 @@ package com.osucad.framework.graphics.rendering.pipes
 import com.osucad.framework.graphics.rendering.Renderer
 
 class RenderPipeRegistry(
-    private val renderPipes: List<RenderPipe<*>?>
+    private val renderPipes: List<RenderPipe?>
 ) {
-
-
-    operator fun <T : RenderPipe<*>> get(key: RenderPipeKey<T>): T {
+    operator fun <T : RenderPipe> get(key: RenderPipeKey<T>): T {
         @Suppress("UNCHECKED_CAST")
         return renderPipes.getOrNull(key.id) as? T ?: error("No pipe registered for $key")
     }
@@ -20,7 +18,7 @@ class RenderPipeRegistry(
     }
 
     class Builder {
-        private val renderPipes = mutableListOf<RenderPipe<*>?>()
+        private val renderPipes = mutableListOf<RenderPipe?>()
 
         context(renderer: Renderer)
         operator fun RenderPipeKey<*>.unaryPlus() {

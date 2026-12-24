@@ -5,7 +5,6 @@ package com.osucad.framework.platform
 
 import com.osucad.framework.Game
 import com.osucad.framework.graphics.Sprite
-import com.osucad.framework.graphics.rendering.pipes.SpritePipe
 import com.osucad.framework.graphics.rendering.textures.Texture
 import com.osucad.framework.graphics.rendering.textures.fromUrl
 import com.osucad.framework.graphics.webgl.GlRenderer
@@ -45,7 +44,7 @@ class WebHost(
             surface.beginFrame()
             renderer.beginFrame()
 
-            renderer.draw(sprite)
+            renderer.render(sprite)
 
             game.draw()
 

@@ -6,7 +6,6 @@ package com.osucad.framework.graphics.webgl
 import com.osucad.framework.graphics.rendering.Geometry
 import com.osucad.framework.graphics.rendering.Renderer
 import com.osucad.framework.graphics.rendering.Topology
-import com.osucad.framework.graphics.rendering.shaders.GlobalUniforms
 import com.osucad.framework.graphics.rendering.shaders.Shader
 import com.osucad.framework.math.Matrix
 import com.osucad.framework.platform.CanvasSurface
@@ -25,7 +24,7 @@ class GlRenderer(
     val textures = GlTextureSystem(gl)
     val shaders = GlShaderSystem(gl, buffers, textures)
 
-    fun beginFrame() {
+    override fun beginFrameImplementation() {
         uniforms.projection = Matrix.Identity
             .scale(2f / surface.size.x, -2f / surface.size.y)
             .translate(-1f, 1f)
@@ -33,15 +32,12 @@ class GlRenderer(
         gl.viewport(0, 0, surface.size.x, surface.size.y)
         gl.clearColor(0f, 0f, 0f, 1f)
         gl.clear(COLOR_BUFFER_BIT + DEPTH_BUFFER_BIT)
-        batcher.begin()
 
         gl.enable(BLEND)
         gl.blendFunc(ONE, ONE_MINUS_SRC_ALPHA)
     }
 
-    fun endFrame() {
-        batcher.end()
-    }
+    override fun endFrameImplementation() {}
 
     override var isDisposed = false
         private set

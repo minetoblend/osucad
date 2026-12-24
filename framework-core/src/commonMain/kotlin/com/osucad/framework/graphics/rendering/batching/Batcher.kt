@@ -5,12 +5,8 @@ package com.osucad.framework.graphics.rendering.batching
 
 import com.osucad.framework.graphics.rendering.*
 import com.osucad.framework.graphics.rendering.shaders.GlobalUniforms
-import com.osucad.framework.graphics.rendering.textures.Texture
 import com.osucad.framework.graphics.rendering.textures.TextureSource
 import com.osucad.framework.math.Color4
-import com.osucad.framework.math.Matrix
-import com.osucad.framework.math.Quad
-import com.osucad.framework.math.Quad.Companion.transformQuad
 
 class Batcher(
     private val renderer: Renderer,
@@ -88,14 +84,11 @@ class Batcher(
         textureSlots.clear()
     }
 
-    fun drawQuad(
-        texture: Texture,
-        matrix: Matrix,
-        quad: Quad,
-        color: Color4,
-    ) {
+    fun drawQuad(batchable: BatchableSprite) {
         if (quadCount >= maxQuads)
             flush()
+
+        (val texture, val quad, val color) = batchable
 
         val textureIndex = when {
             texture.source in textureSlots -> textureSlots[texture.source]!!
@@ -107,12 +100,7 @@ class Batcher(
             }
         }
 
-        (
-            val topLeft,
-            val topRight,
-            val bottomLeft,
-            val bottomRight,
-        ) = matrix.transformQuad(quad)
+        (val topLeft, val topRight, val bottomLeft, val bottomRight) = quad
 
         val premultiplied = color.premultiplied()
 

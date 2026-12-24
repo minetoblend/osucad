@@ -11,7 +11,7 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.concurrent.atomics.fetchAndIncrement
 
 
-abstract class RenderPipeKey<out T : RenderPipe<*>>(
+abstract class RenderPipeKey<out T : RenderPipe>(
     val createInstance: (Renderer) -> T,
 ) {
     val id: Int = uid.fetchAndIncrement()

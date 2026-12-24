@@ -5,29 +5,23 @@ package com.osucad.framework.graphics.rendering.pipes
 
 import com.osucad.framework.graphics.Sprite
 import com.osucad.framework.graphics.rendering.Renderer
+import com.osucad.framework.graphics.rendering.batching.BatchPipe
 import com.osucad.framework.graphics.rendering.batching.BatchableSprite
-import com.osucad.framework.math.Matrix
 
 class SpritePipe(
     private val renderer: Renderer
-) : RenderPipe<Sprite> {
+) : DrawablePipe<Sprite> {
     companion object : RenderPipeKey<SpritePipe>(::SpritePipe)
 
-    override fun draw(drawable: Sprite) {
+    override fun draw(drawable: Sprite, instructionSet: InstructionSet) {
         val texture = drawable.texture ?: return
 
         val batchableSprite = BatchableSprite(
             quad = drawable.screenSpaceDrawQuad,
             texture = texture,
-            transform = Matrix.Identity,
             color = drawable.color,
         )
 
-        renderer.batcher.drawQuad(
-            texture = batchableSprite.texture,
-            matrix = batchableSprite.transform,
-            quad = batchableSprite.quad,
-            color = batchableSprite.color,
-        )
+        renderer.pipes[BatchPipe].addToBatch(batchableSprite, instructionSet)
     }
 }
