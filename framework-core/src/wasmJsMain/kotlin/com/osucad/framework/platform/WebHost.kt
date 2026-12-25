@@ -10,13 +10,16 @@ import com.osucad.framework.graphics.rendering.textures.Texture
 import com.osucad.framework.graphics.rendering.textures.fromUrl
 import com.osucad.framework.graphics.webgl.GlRenderer
 import com.osucad.framework.math.degrees
+import js.numbers.JsNumbers.toKotlinFloat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import web.animations.awaitAnimationFrame
 import web.dom.ElementId
 import web.dom.document
 import web.html.HTMLCanvasElement
+import web.performance.performance
 import web.timers.setInterval
+import kotlin.math.cos
 import kotlin.time.Duration.Companion.seconds
 
 
@@ -60,6 +63,10 @@ class WebHost(
         }
 
         while (true) {
+            renderGroup.transform
+                .identity()
+                .translate(100f + cos(performance.now().toKotlinFloat() * 0.001f) * 100f, 0f)
+
             awaitAnimationFrame()
             game.update()
             sprite.rotation += 1.degrees

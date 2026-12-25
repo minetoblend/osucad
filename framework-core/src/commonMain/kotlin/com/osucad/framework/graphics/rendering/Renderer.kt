@@ -49,7 +49,12 @@ abstract class Renderer {
     }
 
 
+    // TODO: own a LocalUniforms (pass it to the batchers), set transform = group.transform before execute
     fun render(group: RenderGroup) {
+        val batchPipe = pipes[BatchPipe]
+
+        batchPipe.setTransform(group.instructionSet, group.transform)
+
         if (!group.structureDidChange) {
             for (child in group.updated) {
                 val pipe = pipeOf(child) ?: continue
@@ -59,8 +64,6 @@ abstract class Renderer {
                 }
             }
         }
-
-        val batchPipe = pipes[BatchPipe]
 
         if (group.structureDidChange) {
             group.instructionSet.reset()

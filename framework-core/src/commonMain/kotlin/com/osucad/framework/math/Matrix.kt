@@ -31,6 +31,16 @@ data class Matrix(
         val Identity get() = Matrix()
     }
 
+    /** Resets this matrix to an identity matrix. */
+    fun identity(): Matrix = apply {
+        a = 1f
+        b = 0f
+        c = 0f
+        d = 1f
+        tx = 0f
+        ty = 0f
+    }
+
     /** Translates by ([dx], [dy]), applied after the existing transform. */
     fun translate(dx: Float, dy: Float): Matrix = apply {
         tx += dx
@@ -91,7 +101,9 @@ data class Matrix(
      * `x' = x + kx·y`, `y' = y + ky·x`.
      */
     fun shear(kx: Float, ky: Float): Matrix = apply {
-        val a0 = a; val c0 = c; val tx0 = tx
+        val a0 = a
+        val c0 = c
+        val tx0 = tx
 
         a = a0 + kx * b
         b = ky * a0 + b
@@ -113,8 +125,16 @@ data class Matrix(
      */
     fun append(m: Matrix): Matrix = apply {
         // read m first so that `m.append(m)` works
-        val ma = m.a; val mb = m.b; val mc = m.c; val md = m.d; val mtx = m.tx; val mty = m.ty
-        val a0 = a; val b0 = b; val c0 = c; val d0 = d
+        val ma = m.a
+        val mb = m.b
+        val mc = m.c
+        val md = m.d
+        val mtx = m.tx
+        val mty = m.ty
+        val a0 = a
+        val b0 = b
+        val c0 = c
+        val d0 = d
 
         a = a0 * ma + c0 * mb
         b = b0 * ma + d0 * mb
@@ -129,8 +149,18 @@ data class Matrix(
      * same convention as [translate], [scale] and [rotate].
      */
     fun prepend(m: Matrix): Matrix = apply {
-        val ma = m.a; val mb = m.b; val mc = m.c; val md = m.d; val mtx = m.tx; val mty = m.ty
-        val a0 = a; val b0 = b; val c0 = c; val d0 = d; val tx0 = tx; val ty0 = ty
+        val ma = m.a
+        val mb = m.b
+        val mc = m.c
+        val md = m.d
+        val mtx = m.tx
+        val mty = m.ty
+        val a0 = a
+        val b0 = b
+        val c0 = c
+        val d0 = d
+        val tx0 = tx
+        val ty0 = ty
 
         a = ma * a0 + mc * b0
         b = mb * a0 + md * b0
@@ -148,7 +178,12 @@ data class Matrix(
      * the result contains Infinity/NaN, so check it first where that matters.
      */
     fun invert(): Matrix = apply {
-        val a0 = a; val b0 = b; val c0 = c; val d0 = d; val tx0 = tx; val ty0 = ty
+        val a0 = a
+        val b0 = b
+        val c0 = c
+        val d0 = d
+        val tx0 = tx
+        val ty0 = ty
         val invDet = 1f / (a0 * d0 - b0 * c0)
 
         a = d0 * invDet

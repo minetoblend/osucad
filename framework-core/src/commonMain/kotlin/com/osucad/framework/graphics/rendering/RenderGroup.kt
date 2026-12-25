@@ -5,12 +5,16 @@ package com.osucad.framework.graphics.rendering
 
 import com.osucad.framework.graphics.Drawable
 import com.osucad.framework.graphics.rendering.pipes.InstructionSet
+import com.osucad.framework.math.Matrix
 
+// TODO: position / rotation + a transform matrix; changing them must not trigger a rebuild or update
 class RenderGroup {
     val instructionSet = InstructionSet()
 
     val children: List<Drawable>
         field = mutableListOf()
+
+    val transform = Matrix.Identity
 
     var structureDidChange = false
 

@@ -5,8 +5,10 @@ package com.osucad.framework.graphics.rendering.batching
 
 import com.osucad.framework.graphics.rendering.shaders.GlProgram
 import com.osucad.framework.graphics.rendering.shaders.GlobalUniforms
+import com.osucad.framework.graphics.rendering.shaders.LocalUniforms
 import com.osucad.framework.graphics.rendering.shaders.Shader
 
+// TODO: declare the LocalUniforms block, gl_Position = uProjection * uTransform * vec3(aPos, 1.0)
 class BatchShader(
     globals: GlobalUniforms,
     val numTextures: Int,
@@ -28,8 +30,13 @@ class BatchShader(
                 mat3 uProjection;
             };
             
+            layout(std140)
+            uniform LocalUniforms {
+                mat3 uTransform;
+            };
+            
             void main() {
-                gl_Position = vec4((uProjection * vec3(aPos, 1.0)).xy, 0.0, 1.0);
+                gl_Position = vec4((uProjection * uTransform * vec3(aPos, 1.0)).xy, 0.0, 1.0);
                 vUV = aUV;
                 vColor = aColor;
                 vTextureIndex = aTextureIndex;
@@ -77,6 +84,8 @@ class BatchShader(
     ),
 ) {
     val globals = group(globals)
+
+    val locals = group(LocalUniforms())
 
     init {
         for (i in 0 until numTextures)

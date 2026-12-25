@@ -6,9 +6,9 @@ package com.osucad.framework.graphics.rendering.batching
 import com.osucad.framework.graphics.rendering.*
 import com.osucad.framework.graphics.rendering.pipes.InstructionSet
 import com.osucad.framework.graphics.rendering.shaders.GlobalUniforms
-import com.osucad.framework.graphics.rendering.textures.Texture
 import com.osucad.framework.graphics.rendering.textures.TextureSource
 import com.osucad.framework.math.Color4
+import com.osucad.framework.math.Matrix
 
 class Batcher(
     private val renderer: Renderer,
@@ -236,5 +236,9 @@ class Batcher(
             shader.textures[i].value = batch.textures[i]
 
         renderer.draw(geometry, shader, TriangleList, batch.start * 6, batch.size * 6)
+    }
+
+    fun setTransform(transform: Matrix) {
+        shader.locals.transform = transform
     }
 }
