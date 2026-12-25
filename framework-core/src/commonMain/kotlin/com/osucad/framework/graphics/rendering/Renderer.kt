@@ -7,11 +7,11 @@ import com.osucad.framework.events.Event
 import com.osucad.framework.events.EventSource
 import com.osucad.framework.graphics.Drawable
 import com.osucad.framework.graphics.rendering.batching.BatchPipe
-import com.osucad.framework.graphics.rendering.batching.Batcher
 import com.osucad.framework.graphics.rendering.pipes.DrawablePipe
 import com.osucad.framework.graphics.rendering.pipes.Instruction
 import com.osucad.framework.graphics.rendering.pipes.InstructionPipe
 import com.osucad.framework.graphics.rendering.pipes.InstructionSet
+import com.osucad.framework.graphics.rendering.pipes.RenderPipe
 import com.osucad.framework.graphics.rendering.pipes.RenderPipeRegistry
 import com.osucad.framework.graphics.rendering.pipes.SpritePipe
 import com.osucad.framework.graphics.rendering.shaders.GlobalUniforms
@@ -27,7 +27,6 @@ abstract class Renderer {
         field = Event()
 
     fun beginFrame() {
-        instructionSet.reset()
         beginFrameImplementation()
         renderStart(Unit)
     }
@@ -35,12 +34,6 @@ abstract class Renderer {
     protected abstract fun beginFrameImplementation()
 
     fun endFrame() {
-        pipes[BatchPipe].breakBatch(instructionSet)
-        instructionSet.forEach {
-            @Suppress("UNCHECKED_CAST")
-            val pipe = pipes[it.pipe] as InstructionPipe<Instruction>
-            pipe.execute(it)
-        }
         renderEnd(Unit)
         endFrameImplementation()
     }
@@ -55,13 +48,42 @@ abstract class Renderer {
         +SpritePipe
     }
 
-    private val instructionSet = InstructionSet()
-    fun render(drawable: Drawable) {
-        val key = drawable.renderPipe ?: return
 
-        @Suppress("UNCHECKED_CAST")
-        val pipe = pipes[key] as DrawablePipe<Drawable>
+    fun render(group: RenderGroup) {
+        if (!group.structureDidChange) {
+            for (child in group.updated) {
+                val pipe = pipeOf(child) ?: continue
+                if (pipe.validateRenderable(child)) {
+                    group.structureDidChange = true
+                    break
+                }
+            }
+        }
 
-        pipe.draw(drawable, instructionSet)
+        val batchPipe = pipes[BatchPipe]
+
+        if (group.structureDidChange) {
+            group.instructionSet.reset()
+            batchPipe.begin(group.instructionSet)
+            for (child in group.children)
+                pipeOf(child)?.addRenderable(child, group.instructionSet)
+            batchPipe.breakBatch(group.instructionSet)
+            group.structureDidChange = false
+        } else {
+            for (child in group.updated) {
+                pipeOf(child)?.updateRenderable(child)
+            }
+        }
+
+        for (child in group.updated) child.updated = false
+        group.updated.clear()
+        group.instructionSet.forEach {
+            @Suppress("UNCHECKED_CAST")
+            (pipes[it.pipe] as InstructionPipe<Instruction>).execute(it)
+        }
     }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun pipeOf(drawable: Drawable): DrawablePipe<Drawable>? =
+        pipes[drawable.renderPipe ?: return null] as DrawablePipe<Drawable>
 }

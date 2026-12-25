@@ -9,6 +9,7 @@ import com.osucad.framework.graphics.rendering.textures.TextureSource
 import com.osucad.framework.graphics.rendering.textures.TextureStyle
 import com.osucad.framework.utils.Disposable
 import com.osucad.framework.utils.throwIfDisposed
+import js.typedarrays.Uint8Array
 import web.gl.*
 
 
@@ -57,8 +58,11 @@ class GlTextureSystem(
     private fun uploadTexture(entry: TextureEntry, source: TextureSource) {
         gl.bindTexture(TEXTURE_2D, entry.glTexture)
         when (source) {
-            is Bitmap -> {
+            is TextureSource.Bitmap -> {
                 gl.texImage2D(TEXTURE_2D, 0, RGBA8, RGBA, UNSIGNED_BYTE, source.bitmap.image)
+            }
+            is TextureSource.Buffer -> {
+                gl.texImage2D(TEXTURE_2D, 0, RGBA8, source.width, source.height, 0, RGBA, UNSIGNED_BYTE, Uint8Array(source.data.arrayBuffer))
             }
         }
         entry.version = source.version

@@ -10,11 +10,13 @@ import com.osucad.framework.graphics.rendering.textures.Texture
 class Sprite : Drawable() {
     override val renderPipe get() = SpritePipe
 
-    var texture: Texture? = null
+    var texture: Texture = EMPTY
         set(value) {
             field = value
-            if (value != null && size == Zero)
+            if (size == Zero)
                 size = value.displaySize
+
+            renderGroup?.onChildUpdate(this)
         }
 
     companion object {

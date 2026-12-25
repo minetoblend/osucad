@@ -5,6 +5,8 @@ package com.osucad.framework.graphics.rendering.textures
 
 import com.osucad.framework.events.Event
 import com.osucad.framework.events.EventSource
+import com.osucad.framework.graphics.rendering.NativeBuffer
+import com.osucad.framework.math.Vector2
 import com.osucad.framework.math.Vector2I
 import com.osucad.framework.utils.Disposable
 import com.osucad.framework.utils.throwIfDisposed
@@ -82,6 +84,19 @@ sealed class TextureSource(
             super.dispose()
             bitmap.dispose()
         }
+    }
+
+    class Buffer(
+        width: Int,
+        height: Int,
+        val data: NativeBuffer,
+        style: TextureStyle = TextureStyle.Default,
+    ) : TextureSource(style) {
+        init {
+            require(data.byteSize == width * height * 4)
+        }
+
+        override val size = Vector2I(width, height)
     }
 }
 

@@ -6,6 +6,7 @@ package com.osucad.framework.graphics.rendering.batching
 import com.osucad.framework.graphics.rendering.*
 import com.osucad.framework.graphics.rendering.pipes.InstructionSet
 import com.osucad.framework.graphics.rendering.shaders.GlobalUniforms
+import com.osucad.framework.graphics.rendering.textures.Texture
 import com.osucad.framework.graphics.rendering.textures.TextureSource
 import com.osucad.framework.math.Color4
 
@@ -96,7 +97,10 @@ class Batcher(
     }
 
     fun updateElement(batchable: BatchableSprite) {
-        // TODO
+        dirty = true
+        batchable.textureId = batchable.batch.textures.indexOf(batchable.texture.source).toUInt()
+        check(batchable.textureId < numTextures.toUInt())
+        packQuadAttributes(vertexBuffer.data, batchable.offset * 96, batchable, batchable.textureId)
     }
 
     fun breakBatch(instructionSet: InstructionSet) {
@@ -106,7 +110,7 @@ class Batcher(
         dirty = true
         val textureSlots = LinkedHashMap<TextureSource, UInt>()
 
-        var batch = Batch()
+        var batch = Batch(this)
         batch.start = quads.first().offset
 
         fun finishBatch() {
@@ -116,7 +120,7 @@ class Batcher(
             val end = batch.objects.last().offset
 
             instructionSet += batch
-            batch = Batch()
+            batch = Batch(this)
             batch.start = end + 1
             textureSlots.clear()
         }
@@ -140,6 +144,9 @@ class Batcher(
                 }
             }
 
+            batchable.batcher = this
+            batchable.batch = batch
+            batchable.textureId = textureId
             batch.objects += batchable
             packQuadAttributes(vertexBuffer.data, batchable.offset * 96, batchable, textureId)
         }

@@ -3,6 +3,7 @@
 
 package com.osucad.framework.graphics.rendering.textures
 
+import com.osucad.framework.graphics.rendering.NativeBuffer
 import com.osucad.framework.math.RectangleI
 import com.osucad.framework.math.Vector2
 import com.osucad.framework.math.Vector2I
@@ -12,7 +13,11 @@ class Texture(
     val frame: RectangleI = RectangleI(0, 0, source.width, source.height),
     val resolution: Float = 1f,
 ) {
-    companion object;
+    companion object {
+        val EMPTY = Texture(
+            TextureSource.Buffer(1, 1, NativeBuffer(4))
+        )
+    }
 
     init {
         require(resolution > 0) { "Resolution must be greater than 0: $resolution" }

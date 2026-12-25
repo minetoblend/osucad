@@ -8,7 +8,11 @@ import com.osucad.framework.graphics.Drawable
 interface RenderPipe
 
 interface DrawablePipe<in T : Drawable> : RenderPipe {
-    fun draw(drawable: T, instructionSet: InstructionSet)
+    fun addRenderable(drawable: T, instructionSet: InstructionSet)
+
+    fun updateRenderable(drawable: T)
+
+    fun validateRenderable(drawable: T): Boolean
 }
 
 interface InstructionPipe<I : Instruction> : RenderPipe {

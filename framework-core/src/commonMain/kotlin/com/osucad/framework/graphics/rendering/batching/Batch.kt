@@ -6,7 +6,7 @@ package com.osucad.framework.graphics.rendering.batching
 import com.osucad.framework.graphics.rendering.pipes.Instruction
 import com.osucad.framework.graphics.rendering.textures.TextureSource
 
-class Batch : Instruction {
+class Batch(val batcher: Batcher) : Instruction {
     override val pipe = BatchPipe
 
     val objects = mutableListOf<BatchableSprite>()

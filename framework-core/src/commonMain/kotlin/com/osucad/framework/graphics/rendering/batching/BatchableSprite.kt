@@ -3,6 +3,7 @@
 
 package com.osucad.framework.graphics.rendering.batching
 
+import com.osucad.framework.graphics.Sprite
 import com.osucad.framework.graphics.rendering.textures.Texture
 import com.osucad.framework.math.Color4
 import com.osucad.framework.math.Quad
@@ -13,4 +14,13 @@ data class BatchableSprite(
     var color: Color4,
 ) {
     internal var offset = 0
+    internal lateinit var batcher: Batcher
+    internal lateinit var batch: Batch
+    internal var textureId: UInt = 0u
+
+    fun sync(drawable: Sprite) {
+        quad = drawable.screenSpaceDrawQuad
+        texture = drawable.texture
+        color = drawable.color
+    }
 }

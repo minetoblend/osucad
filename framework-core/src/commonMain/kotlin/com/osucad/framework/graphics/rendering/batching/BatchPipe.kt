@@ -11,26 +11,28 @@ import com.osucad.framework.graphics.rendering.pipes.RenderPipeKey
 class BatchPipe(private val renderer: Renderer) : InstructionPipe<Batch> {
     companion object : RenderPipeKey<BatchPipe>(::BatchPipe)
 
-    private val batcher = Batcher(renderer, numTextures = 16, globalUniforms = renderer.uniforms, maxQuads = 1024)
+    private val batchers = HashMap<InstructionSet, Batcher>()
 
-    init {
-        renderer.renderStart += {
-            batcher.begin()
-        }
+    fun begin(instructionSet: InstructionSet) {
+        getBatcher(instructionSet).begin()
     }
 
-    fun addToBatch(batchable: BatchableSprite) {
-        batcher.add(batchable)
+    fun addToBatch(batchable: BatchableSprite, instructionSet: InstructionSet) {
+        getBatcher(instructionSet).add(batchable)
     }
 
     fun breakBatch(instructionSet: InstructionSet) {
-        batcher.breakBatch(instructionSet)
+        getBatcher(instructionSet).breakBatch(instructionSet)
     }
 
     override fun execute(instruction: Batch) {
         if (instruction.objects.isEmpty())
             return
 
-        batcher.executeBatch(instruction)
+        instruction.batcher.executeBatch(instruction)
+    }
+
+    private fun getBatcher(instructionSet: InstructionSet) = batchers.getOrPut(instructionSet) {
+        Batcher(renderer, numTextures = 16, globalUniforms = renderer.uniforms, maxQuads = 1024)
     }
 }

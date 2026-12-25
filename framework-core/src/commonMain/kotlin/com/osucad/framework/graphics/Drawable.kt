@@ -3,6 +3,7 @@
 
 package com.osucad.framework.graphics
 
+import com.osucad.framework.graphics.rendering.RenderGroup
 import com.osucad.framework.graphics.rendering.pipes.RenderPipeKey
 import com.osucad.framework.math.Angle
 import com.osucad.framework.math.Color4
@@ -15,9 +16,17 @@ import com.osucad.framework.utils.Disposable
 
 
 abstract class Drawable : Disposable {
+    internal var renderGroup: RenderGroup? = null
+
     open val renderPipe: RenderPipeKey<*>? get() = null
 
     var position: Vector2 = Vector2.Zero
+        set(value) {
+            field = value
+            renderGroup?.onChildUpdate(this)
+        }
+
+    internal var updated = false
 
     var x
         get() = position.x
@@ -32,6 +41,10 @@ abstract class Drawable : Disposable {
         }
 
     var size: Vector2 = Vector2.Zero
+        set(value) {
+            field = value
+            renderGroup?.onChildUpdate(this)
+        }
 
     var width
         get() = size.x
@@ -46,8 +59,16 @@ abstract class Drawable : Disposable {
         }
 
     var rotation: Angle = Zero
+        set(value) {
+            field = value
+            renderGroup?.onChildUpdate(this)
+        }
 
     var color: Color4 = White
+        set(value) {
+            field = value
+            renderGroup?.onChildUpdate(this)
+        }
 
     val globalTransform: Matrix
         get() = Matrix.Identity

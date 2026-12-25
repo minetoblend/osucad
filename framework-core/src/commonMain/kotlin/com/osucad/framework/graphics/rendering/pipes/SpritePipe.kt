@@ -13,15 +13,36 @@ class SpritePipe(
 ) : DrawablePipe<Sprite> {
     companion object : RenderPipeKey<SpritePipe>(::SpritePipe)
 
-    override fun draw(drawable: Sprite, instructionSet: InstructionSet) {
-        val texture = drawable.texture ?: return
+    private val batchableSprites = HashMap<Sprite, BatchableSprite>()
 
-        val batchableSprite = BatchableSprite(
-            quad = drawable.screenSpaceDrawQuad,
-            texture = texture,
-            color = drawable.color,
-        )
+    override fun addRenderable(drawable: Sprite, instructionSet: InstructionSet) {
+        val batchableSprite = getBatchableSprite(drawable)
+        batchableSprite.sync(drawable)
 
-        renderer.pipes[BatchPipe].addToBatch(batchableSprite)
+        renderer.pipes[BatchPipe].addToBatch(batchableSprite, instructionSet)
+    }
+
+    override fun updateRenderable(drawable: Sprite) {
+        val batchable = batchableSprites[drawable] ?: return
+        batchable.sync(drawable)
+        batchable.batcher.updateElement(batchable)
+    }
+
+    override fun validateRenderable(drawable: Sprite): Boolean {
+        val batchable = batchableSprites[drawable] ?: return false
+
+        val textureId = batchable.batch.textures.indexOf(drawable.texture.source)
+
+        return textureId < 0
+    }
+
+    private fun getBatchableSprite(drawable: Sprite): BatchableSprite {
+        return batchableSprites.getOrPut(drawable) {
+            BatchableSprite(
+                quad = drawable.screenSpaceDrawQuad,
+                texture = drawable.texture,
+                color = drawable.color,
+            )
+        }
     }
 }
