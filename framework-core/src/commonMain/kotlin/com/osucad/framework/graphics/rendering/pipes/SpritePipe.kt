@@ -3,6 +3,7 @@
 
 package com.osucad.framework.graphics.rendering.pipes
 
+import com.osucad.framework.graphics.Drawable
 import com.osucad.framework.graphics.Sprite
 import com.osucad.framework.graphics.rendering.Renderer
 import com.osucad.framework.graphics.rendering.batching.BatchPipe
@@ -38,11 +39,17 @@ class SpritePipe(
 
     private fun getBatchableSprite(drawable: Sprite): BatchableSprite {
         return batchableSprites.getOrPut(drawable) {
+            drawable.onDispose += ::destroyRenderable
+
             BatchableSprite(
                 quad = drawable.screenSpaceDrawQuad,
                 texture = drawable.texture,
                 color = drawable.color,
             )
         }
+    }
+
+    private fun destroyRenderable(drawable: Drawable) {
+        batchableSprites.remove(drawable)
     }
 }

@@ -3,6 +3,8 @@
 
 package com.osucad.framework.graphics
 
+import com.osucad.framework.events.Event
+import com.osucad.framework.events.EventSource
 import com.osucad.framework.graphics.rendering.RenderGroup
 import com.osucad.framework.graphics.rendering.pipes.RenderPipeKey
 import com.osucad.framework.math.Angle
@@ -11,7 +13,6 @@ import com.osucad.framework.math.Matrix
 import com.osucad.framework.math.Quad.Companion.transformQuad
 import com.osucad.framework.math.Rectangle
 import com.osucad.framework.math.Vector2
-import com.osucad.framework.math.degrees
 import com.osucad.framework.utils.Disposable
 
 
@@ -78,6 +79,9 @@ abstract class Drawable : Disposable {
     val screenSpaceDrawQuad get() = globalTransform.transformQuad(Rectangle(0f, 0f, width, height).toQuad())
 
 
+    val onDispose: EventSource<Drawable>
+        field = Event()
+
     final override var isDisposed: Boolean = false
         private set
 
@@ -86,7 +90,9 @@ abstract class Drawable : Disposable {
             return
 
         isDisposed = true
+        renderGroup?.remove(this)
         doDispose()
+        onDispose(this)
     }
 
     protected open fun doDispose() {}
