@@ -14,7 +14,7 @@ class Batcher(
     private val renderer: Renderer,
     private val numTextures: Int,
     globalUniforms: GlobalUniforms,
-    private val maxQuads: Int
+    private var maxQuads: Int
 ) {
     init {
         require(maxQuads > 0) { "maxQuads must be > 0" }
@@ -90,7 +90,26 @@ class Batcher(
 
 
     fun add(batchable: BatchableSprite) {
-        check(quadCursor < maxQuads)
+        while (quadCursor >= maxQuads) {
+            vertexBuffer.resize(vertexBuffer.byteSize * 2)
+            indexBuffer.resize(indexBuffer.byteSize * 2)
+            indexBuffer.data.apply {
+                for (i in maxQuads until maxQuads * 2) {
+                    val offset = i * 12
+                    val quadStart = (i * 4).toUShort()
+
+                    setUShort(offset + 0, (quadStart + 0u).toUShort())
+                    setUShort(offset + 2, (quadStart + 1u).toUShort())
+                    setUShort(offset + 4, (quadStart + 2u).toUShort())
+                    setUShort(offset + 6, (quadStart + 1u).toUShort())
+                    setUShort(offset + 8, (quadStart + 3u).toUShort())
+                    setUShort(offset + 10, (quadStart + 2u).toUShort())
+                }
+            }
+
+            maxQuads *= 2
+            check(maxQuads <= 16384)
+        }
 
         batchable.offset = quadCursor++
         quads += batchable

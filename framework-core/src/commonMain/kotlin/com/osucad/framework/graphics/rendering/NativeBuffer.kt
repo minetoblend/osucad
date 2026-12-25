@@ -28,4 +28,6 @@ expect class NativeBuffer(
 
     fun getFloat(offset: Int): Float
     fun setFloat(offset: Int, value: Float)
+
+    fun resize(size: Int)
 }

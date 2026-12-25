@@ -5,10 +5,14 @@ package com.osucad.framework.graphics.rendering
 
 import js.buffer.ArrayBuffer
 import js.buffer.DataView
+import js.typedarrays.Uint8Array
+import kotlin.math.min
 
-actual class NativeBuffer actual constructor(actual val byteSize: Int) {
-    internal val arrayBuffer = ArrayBuffer(byteSize)
-    private val view = DataView(arrayBuffer)
+actual class NativeBuffer actual constructor(byteSize: Int) {
+    actual val byteSize: Int get() = arrayBuffer.byteLength
+
+    internal var arrayBuffer = ArrayBuffer(byteSize)
+    private var view = DataView(arrayBuffer)
 
     actual fun getByte(offset: Int): Byte = view.getInt8(offset)
 
@@ -50,5 +54,12 @@ actual class NativeBuffer actual constructor(actual val byteSize: Int) {
 
     actual fun setFloat(offset: Int, value: Float) {
         view.setFloat32(offset, value, littleEndian = true)
+    }
+
+    actual fun resize(size: Int) {
+        val newBuffer = ArrayBuffer(size)
+        Uint8Array(newBuffer).set(Uint8Array(arrayBuffer, 0, min(arrayBuffer.byteLength, size)))
+        arrayBuffer = newBuffer
+        view = DataView(newBuffer)
     }
 }

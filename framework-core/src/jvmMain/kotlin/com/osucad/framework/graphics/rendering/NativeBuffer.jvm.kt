@@ -5,9 +5,12 @@ package com.osucad.framework.graphics.rendering
 
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import kotlin.math.min
 
-actual class NativeBuffer actual constructor(actual val byteSize: Int) {
-    private val buffer = ByteBuffer.allocateDirect(byteSize).order(ByteOrder.nativeOrder())
+actual class NativeBuffer actual constructor(byteSize: Int) {
+    private var buffer = ByteBuffer.allocateDirect(byteSize).order(ByteOrder.nativeOrder())
+
+    actual val byteSize get() = buffer.limit()
 
     actual fun getByte(offset: Int): Byte = buffer.get(offset)
 
@@ -49,5 +52,11 @@ actual class NativeBuffer actual constructor(actual val byteSize: Int) {
 
     actual fun setFloat(offset: Int, value: Float) {
         buffer.putFloat(offset, value)
+    }
+
+    actual fun resize(size: Int) {
+        val newBuffer = ByteBuffer.allocateDirect(size).order(ByteOrder.nativeOrder())
+        newBuffer.put(0, buffer, 0, min(size, buffer.limit()))
+        buffer = newBuffer
     }
 }

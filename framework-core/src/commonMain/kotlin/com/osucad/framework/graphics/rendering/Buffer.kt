@@ -48,6 +48,11 @@ class Buffer(
         }
     }
 
+    fun resize(size: Int) {
+        data.resize(size)
+        invalidate()
+    }
+
     val onDispose: EventSource<Buffer>
         field = Event<Buffer>()
 
