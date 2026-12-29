@@ -39,12 +39,12 @@ class WebHost(
         val clock = FramedClock(StopwatchClock(start = true))
         val renderGroup = game.makeRenderGroup()
 
-        game.loadAsync(clock)
-
         game.size = surface.size.toVector2()
         surface.onResize += {
             game.size = it.size.toVector2()
         }
+
+        game.loadAsync(clock)
 
         while (true) {
             awaitAnimationFrame()

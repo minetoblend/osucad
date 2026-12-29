@@ -7,9 +7,8 @@ import com.osucad.framework.graphics.rendering.RenderGroup
 import com.osucad.framework.math.Color4
 import com.osucad.framework.math.Matrix
 import com.osucad.framework.utils.fastForEach
-import kotlinx.coroutines.Job
+import com.osucad.framework.utils.throwIfDisposed
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 
 open class Container : Drawable() {
@@ -86,6 +85,7 @@ open class Container : Drawable() {
     fun <T : Drawable> add(child: T): T = add(children.size, child)
 
     fun <T : Drawable> add(index: Int, child: T): T {
+        child.throwIfDisposed()
         check(child.parent == null) { "Cannot add a drawable which is already parented to another container" }
         check(child.loadState != Loading) {
             "Cannot add a child that is currently loading. " +
