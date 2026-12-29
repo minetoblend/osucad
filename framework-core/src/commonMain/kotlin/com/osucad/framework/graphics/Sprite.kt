@@ -6,10 +6,10 @@ package com.osucad.framework.graphics
 import com.osucad.framework.graphics.rendering.pipes.SpritePipe
 import com.osucad.framework.graphics.rendering.textures.Texture
 
-class Sprite : Drawable() {
+open class Sprite : Drawable() {
     override val renderPipe get() = SpritePipe
 
-    var texture: Texture = EMPTY
+    open var texture: Texture = EMPTY
         set(value) {
             if (field == value)
                 return

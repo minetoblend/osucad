@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Marvin Schürz
 
 import com.osucad.framework.Game
+import com.osucad.framework.graphics.Box
 import com.osucad.framework.graphics.Container
 import com.osucad.framework.graphics.Sprite
 import com.osucad.framework.graphics.rendering.textures.Texture
@@ -39,6 +40,10 @@ class PlaygroundGame : Game() {
         }
 
         children = [
+            Box {
+                size = Vector2(1000f, 1000f)
+                color = Color4.DarkSlateGray
+            },
             sprite,
             Container {
                 makeRenderGroup()

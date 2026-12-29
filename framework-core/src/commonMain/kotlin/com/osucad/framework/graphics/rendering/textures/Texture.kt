@@ -4,6 +4,7 @@
 package com.osucad.framework.graphics.rendering.textures
 
 import com.osucad.framework.graphics.rendering.NativeBuffer
+import com.osucad.framework.math.Color4
 import com.osucad.framework.math.RectangleI
 import com.osucad.framework.math.Vector2
 import com.osucad.framework.math.Vector2I
@@ -16,6 +17,12 @@ class Texture(
     companion object {
         val EMPTY = Texture(
             TextureSource.Buffer(1, 1, NativeBuffer(4))
+        )
+
+        val WHITE = Texture(
+            TextureSource.Buffer(1, 1, NativeBuffer(4).apply {
+                setUInt(0, Color4.White.toAbgr())
+            })
         )
     }
 
