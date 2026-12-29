@@ -4,4 +4,5 @@
 package com.osucad.framework.graphics
 
 @DslMarker
+@Target(AnnotationTarget.TYPE)
 annotation class DrawableDsl

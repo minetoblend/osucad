@@ -7,16 +7,17 @@ import com.osucad.framework.events.Event
 import com.osucad.framework.events.EventSource
 import com.osucad.framework.graphics.rendering.RenderGroup
 import com.osucad.framework.graphics.rendering.pipes.RenderPipeKey
-import com.osucad.framework.math.Angle
-import com.osucad.framework.math.Color4
-import com.osucad.framework.math.Matrix
-import com.osucad.framework.math.Rectangle
+import com.osucad.framework.math.*
 import com.osucad.framework.math.Rectangle.Companion.transformRect
-import com.osucad.framework.math.Vector2
 import com.osucad.framework.timing.FrameBasedClock
 import com.osucad.framework.timing.Milliseconds
 import com.osucad.framework.utils.Disposable
 import com.osucad.framework.utils.throwIfDisposed
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import kotlin.coroutines.EmptyCoroutineContext
 
 
 abstract class Drawable : Disposable {
@@ -50,6 +51,24 @@ abstract class Drawable : Disposable {
         private set
 
     internal fun load(clock: FrameBasedClock /* TODO: dependencies: DependencyContainer */) {
+        val scope = CoroutineScope(EmptyCoroutineContext)
+        var outcome: Result<Unit>? = null
+        val job = scope.launch(start = UNDISPATCHED) {
+            outcome = runCatching { loadAsync(clock) }
+        }
+        if (!job.isCompleted) {
+            job.cancel()
+            error(
+                "Cannot synchronously load $this: its load function suspended. " +
+                        "Load it via loadAsync.",
+            )
+        }
+        outcome!!.getOrThrow()
+    }
+
+    private var loadJob: Job? = null
+
+    internal suspend fun loadAsync(clock: FrameBasedClock /* TODO: dependencies: DependencyContainer */) {
         if (loadState > NotLoaded)
             return
 
@@ -57,20 +76,29 @@ abstract class Drawable : Disposable {
 
         loadState = Loading
         _clock = _customClock ?: clock
-        load()
-        onLoaded()
+
+        coroutineScope {
+            loadJob = launch(start = UNDISPATCHED) {
+                load()
+                loadAsyncComplete()
+            }
+            loadJob?.join()
+            loadJob = null
+        }
+
         loadState = Loaded
     }
 
-    protected open fun load() {}
+    protected open suspend fun load() {}
 
     /** hook that gets called immediately after [load] has completed */
-    protected open fun onLoaded() {}
+    protected open suspend fun loadAsyncComplete() {}
 
     protected open fun update() {}
 
     open fun updateSubTree(): Boolean {
         throwIfDisposed()
+        check(loadState == Loaded) { "Drawable has not been loaded yet" }
 
         if (processCustomClock)
             _customClock?.processFrame()
@@ -179,6 +207,7 @@ abstract class Drawable : Disposable {
             return
 
         isDisposed = true
+        loadJob?.cancel()
         doDispose()
         onDispose(this)
     }

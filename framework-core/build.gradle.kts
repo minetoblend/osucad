@@ -36,7 +36,7 @@ kotlin {
         }
 
         wasmJsMain.dependencies {
-            implementation(libs.kotlin.wrappers.browser)
+            api(libs.kotlin.wrappers.browser)
         }
 
         commonTest.dependencies {

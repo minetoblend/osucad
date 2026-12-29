@@ -6,7 +6,6 @@ package com.osucad.framework.graphics
 import com.osucad.framework.graphics.rendering.pipes.SpritePipe
 import com.osucad.framework.graphics.rendering.textures.Texture
 
-@DrawableDsl
 class Sprite : Drawable() {
     override val renderPipe get() = SpritePipe
 
@@ -20,6 +19,6 @@ class Sprite : Drawable() {
         }
 
     companion object {
-        inline operator fun invoke(block: Sprite.() -> Unit): Sprite = Sprite().apply(block)
+        inline operator fun invoke(block: (@DrawableDsl Sprite).() -> Unit): Sprite = Sprite().apply(block)
     }
 }

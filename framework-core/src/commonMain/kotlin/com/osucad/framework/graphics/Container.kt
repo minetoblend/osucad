@@ -6,11 +6,13 @@ package com.osucad.framework.graphics
 import com.osucad.framework.graphics.rendering.RenderGroup
 import com.osucad.framework.math.Color4
 import com.osucad.framework.math.Matrix
-import com.osucad.framework.timing.FrameBasedClock
 import com.osucad.framework.utils.fastForEach
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
 
-@DrawableDsl
-class Container : Drawable() {
+open class Container : Drawable() {
     internal var ownRenderGroup: RenderGroup? = null
         private set
 
@@ -56,10 +58,19 @@ class Container : Drawable() {
             addAll(value)
         }
 
-    override fun onLoaded() {
-        super.onLoaded()
+    override suspend fun loadAsyncComplete() {
+        super.loadAsyncComplete()
 
-        _children.fastForEach { it.load(clock) }
+        coroutineScope {
+            _children.fastForEach {
+                launch(start = UNDISPATCHED) { it.loadAsync(clock) }
+            }
+        }
+    }
+
+    suspend fun <T : Drawable> loadComponentAsync(child: T): T {
+        child.loadAsync(clock)
+        return child
     }
 
     override fun updateSubTree(): Boolean {
@@ -76,6 +87,10 @@ class Container : Drawable() {
 
     fun <T : Drawable> add(index: Int, child: T): T {
         check(child.parent == null) { "Cannot add a drawable which is already parented to another container" }
+        check(child.loadState != Loading) {
+            "Cannot add a child that is currently loading. " +
+                    "(encountering this usually means the drawable is performing a suspending load)"
+        }
 
         _children.add(index, child)
 
@@ -134,6 +149,6 @@ class Container : Drawable() {
     }
 
     companion object {
-        inline operator fun invoke(init: Container.() -> Unit): Container = Container().apply(init)
+        inline operator fun invoke(init: (@DrawableDsl Container).() -> Unit): Container = Container().apply(init)
     }
 }

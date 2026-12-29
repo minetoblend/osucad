@@ -11,6 +11,14 @@ group = "com.osucad"
 version = "0.1-SNAPSHOT"
 
 kotlin {
+    compilerOptions {
+        freeCompilerArgs.addAll(
+            "-Xexpect-actual-classes",
+            "-Xcontext-sensitive-resolution",
+            "-Xcollection-literals",
+        )
+    }
+
     @OptIn(ExperimentalWasmDsl::class)
     wasmJs {
         browser()

@@ -3,8 +3,8 @@
 
 package com.osucad.framework
 
-abstract class Game {
-    open fun update() {}
+import com.osucad.framework.graphics.Container
 
-    open fun draw() {}
+abstract class Game : Container() {
+
 }
