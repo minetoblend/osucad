@@ -129,6 +129,9 @@ abstract class Drawable : Disposable {
     protected open fun update() {}
 
     open fun updateSubTree(): Boolean {
+        if (!visible)
+            return false
+
         throwIfDisposed()
         check(loadState == Loaded) { "Drawable has not been loaded yet" }
 
@@ -227,6 +230,24 @@ abstract class Drawable : Disposable {
             field = min(value, 1f)
             invalidate(Color)
         }
+
+    var visible: Boolean = true
+        set(value) {
+            if (field == value) return
+            field = value
+            renderGroup?.onStructureChanged()
+        }
+
+    val globallyVisible : Boolean get() {
+        var current: Drawable? = this
+        while (current != null) {
+            if (!current.visible)
+                return false
+
+            current = current.parent
+        }
+        return true
+    }
 
     private val localTransform: Matrix
         get() {

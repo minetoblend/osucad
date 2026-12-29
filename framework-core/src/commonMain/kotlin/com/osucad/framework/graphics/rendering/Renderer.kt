@@ -47,6 +47,9 @@ abstract class Renderer {
 
 
     fun render(group: RenderGroup) {
+        if (!group.root.visible)
+            return
+
         group.throwIfDisposed()
         val batchPipe = pipes[BatchPipe]
 
@@ -54,6 +57,7 @@ abstract class Renderer {
 
         if (!group.structureDidChange) {
             for (child in group.updated) {
+                if (!child.globallyVisible) continue
                 val pipe = pipeOf(child) ?: continue
                 if (pipe.validateRenderable(child)) {
                     group.onStructureChanged()
@@ -66,6 +70,9 @@ abstract class Renderer {
             group.instructionSet.reset()
             batchPipe.begin(group.instructionSet)
             group.root.walkAllChildren { child ->
+                if (!child.visible)
+                    return@walkAllChildren false
+
                 val nested = (child as? Container)?.ownRenderGroup
                 if (nested != null && nested != group) {
                     batchPipe.breakBatch(group.instructionSet)
@@ -81,7 +88,8 @@ abstract class Renderer {
             group.structureDidChange = false
         } else {
             for (child in group.updated) {
-                pipeOf(child)?.updateRenderable(child)
+                if (child.globallyVisible)
+                    pipeOf(child)?.updateRenderable(child)
             }
         }
 
