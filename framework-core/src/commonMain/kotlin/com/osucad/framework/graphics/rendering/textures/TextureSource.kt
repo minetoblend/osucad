@@ -6,7 +6,6 @@ package com.osucad.framework.graphics.rendering.textures
 import com.osucad.framework.events.Event
 import com.osucad.framework.events.EventSource
 import com.osucad.framework.graphics.rendering.NativeBuffer
-import com.osucad.framework.math.Vector2
 import com.osucad.framework.math.Vector2I
 import com.osucad.framework.utils.Disposable
 import com.osucad.framework.utils.throwIfDisposed
@@ -45,7 +44,6 @@ sealed class TextureSource(
 
     class Bitmap(
         bitmap: PlatformBitmap,
-        isPremultiplied: Boolean = true,
         style: TextureStyle = TextureStyle.Default,
     ) : TextureSource(style) {
         init {
@@ -65,17 +63,7 @@ sealed class TextureSource(
                 invalidate()
             }
 
-        var isPremultiplied = isPremultiplied
-            set(value) {
-                if (field == value)
-                    return
-
-                field = value
-                invalidate()
-            }
-
         override val size: Vector2I get() = bitmap.size
-
 
         override fun dispose() {
             if (isDisposed)

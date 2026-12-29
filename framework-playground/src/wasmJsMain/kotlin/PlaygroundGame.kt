@@ -10,8 +10,6 @@ import com.osucad.framework.math.Color4
 import com.osucad.framework.math.Color4.Companion.Orange
 import com.osucad.framework.math.Vector2
 import com.osucad.framework.math.degrees
-import kotlinx.coroutines.MainScope
-import kotlinx.coroutines.launch
 import web.timers.setInterval
 import kotlin.time.Duration.Companion.seconds
 
