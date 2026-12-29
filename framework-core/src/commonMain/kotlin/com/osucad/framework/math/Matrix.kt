@@ -3,6 +3,9 @@
 
 package com.osucad.framework.math
 
+import kotlin.math.cos
+import kotlin.math.sin
+
 /**
  * Mutable 2D affine transform. Maps a point `(x, y)` to:
  * ```
@@ -172,6 +175,26 @@ data class Matrix(
 
     /** Determinant of the linear part. 0 means the matrix is not invertible. */
     val determinant: Float get() = a * d - b * c
+
+    fun setTransform(
+        x: Float,
+        y: Float,
+        pivotX: Float,
+        pivotY: Float,
+        scaleX: Float,
+        scaleY: Float,
+        rotation: Angle,
+        skewX: Float,
+        skewY: Float
+    ): Matrix = apply {
+        a = cos(rotation.inRadians + skewY) * scaleX
+        b = sin(rotation.inRadians + skewY) * scaleX
+        c = -sin(rotation.inRadians - skewX) * scaleY
+        d = cos(rotation.inRadians - skewX) * scaleY
+
+        tx = x - ((pivotX * a) + (pivotY * c))
+        ty = y - ((pivotX * b) + (pivotY * d))
+    }
 
     /**
      * Inverts in place. If [determinant] is 0 (e.g. a drawable scaled to 0),

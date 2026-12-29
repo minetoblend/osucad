@@ -5,8 +5,8 @@ package com.osucad.framework.math
 
 import kotlin.math.abs
 
-private const val FLOAT_SIGMA = 1e-3f
-private const val DOUBLE_SIGMA = 1e-7
+internal const val FLOAT_SIGMA = 1e-3f
+internal const val DOUBLE_SIGMA = 1e-7
 
 fun Float.almostEquals(other: Float, tolerance: Float) = abs(this - other) < tolerance
 infix fun Float.almostEquals(other: Float) = almostEquals(other, FLOAT_SIGMA)

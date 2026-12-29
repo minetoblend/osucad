@@ -4,14 +4,9 @@
 package com.osucad.framework.graphics
 
 import com.osucad.framework.math.Vector2
-import com.osucad.framework.math.almostEquals
+import com.osucad.framework.math.assertAlmostEquals
 import com.osucad.framework.math.degrees
 import kotlin.test.Test
-import kotlin.test.assertTrue
-
-private fun assertVec(expected: Vector2, actual: Vector2) {
-    assertTrue(expected almostEquals actual, "expected $expected but was $actual")
-}
 
 class DrawableTransformTest {
     @Test
@@ -23,7 +18,7 @@ class DrawableTransformTest {
             rotation = 90.degrees
         }
 
-        assertVec(Vector2(30f, 40f), drawable.localTransform.transformPoint(0f, 0f))
+        assertAlmostEquals(Vector2(30f, 40f), drawable.groupTransform.transformPoint(0f, 0f))
     }
 
     @Test
@@ -36,7 +31,7 @@ class DrawableTransformTest {
             rotation = 30.degrees
         }
 
-        assertVec(Vector2(300f, 200f), drawable.localTransform.transformPoint(50f, 25f))
+        assertAlmostEquals(Vector2(300f, 200f), drawable.groupTransform.transformPoint(50f, 25f))
     }
 
     @Test
@@ -45,10 +40,10 @@ class DrawableTransformTest {
             size = Vector2(100f, 50f)
             origin = Vector2(1f, 1f)
         }
-        assertVec(Vector2(-100f, -50f), drawable.localTransform.transformPoint(0f, 0f))
+        assertAlmostEquals(Vector2(-100f, -50f), drawable.groupTransform.transformPoint(0f, 0f))
 
         drawable.size = Vector2(20f, 10f)
-        assertVec(Vector2(-20f, -10f), drawable.localTransform.transformPoint(0f, 0f))
+        assertAlmostEquals(Vector2(-20f, -10f), drawable.groupTransform.transformPoint(0f, 0f))
     }
 
     @Test
@@ -58,8 +53,8 @@ class DrawableTransformTest {
             rotation = 90.degrees
         }
 
-        assertVec(Vector2(0f, 20f), drawable.localTransform.transformPoint(10f, 0f))
-        assertVec(Vector2(-10f, 0f), drawable.localTransform.transformPoint(0f, 10f))
+        assertAlmostEquals(Vector2(0f, 20f), drawable.groupTransform.transformPoint(10f, 0f))
+        assertAlmostEquals(Vector2(-10f, 0f), drawable.groupTransform.transformPoint(0f, 10f))
     }
 
     @Test
@@ -71,7 +66,7 @@ class DrawableTransformTest {
         }
         parent.add(child)
 
-        assertVec(Vector2(100f, 10f), child.globalTransform.transformPoint(0f, 0f))
+        assertAlmostEquals(Vector2(100f, 10f), child.globalTransform.transformPoint(0f, 0f))
     }
 
     @Test
@@ -87,10 +82,10 @@ class DrawableTransformTest {
         parent.add(child)
 
         val quad = child.screenSpaceDrawQuad
-        assertVec(Vector2(110f, 110f), quad.topLeft)
-        assertVec(Vector2(130f, 110f), quad.topRight)
-        assertVec(Vector2(130f, 150f), quad.bottomRight)
-        assertVec(Vector2(110f, 150f), quad.bottomLeft)
+        assertAlmostEquals(Vector2(110f, 110f), quad.topLeft)
+        assertAlmostEquals(Vector2(130f, 110f), quad.topRight)
+        assertAlmostEquals(Vector2(130f, 150f), quad.bottomRight)
+        assertAlmostEquals(Vector2(110f, 150f), quad.bottomLeft)
     }
 
     @Test
@@ -103,11 +98,11 @@ class DrawableTransformTest {
         groupRoot.add(inner)
         outer.add(groupRoot)
 
-        assertVec(Vector2(1111f, 2222f), child.groupTransform.transformPoint(0f, 0f))
+        assertAlmostEquals(Vector2(1111f, 2222f), child.groupTransform.transformPoint(0f, 0f))
 
         groupRoot.makeRenderGroup()
 
-        assertVec(Vector2(11f, 22f), child.groupTransform.transformPoint(0f, 0f))
-        assertVec(Vector2(1111f, 2222f), child.globalTransform.transformPoint(0f, 0f))
+        assertAlmostEquals(Vector2(11f, 22f), child.groupTransform.transformPoint(0f, 0f))
+        assertAlmostEquals(Vector2(1111f, 2222f), child.globalTransform.transformPoint(0f, 0f))
     }
 }

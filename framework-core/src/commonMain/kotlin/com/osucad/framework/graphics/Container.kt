@@ -25,7 +25,10 @@ open class Container : Drawable() {
         val group = RenderGroup(this)
 
         ownRenderGroup = group
-        children.fastForEach { it.renderGroup = group }
+        children.fastForEach {
+            it.renderGroup = group
+            it.invalidate(Parent)
+        }
 
         return group
     }
@@ -137,15 +140,31 @@ open class Container : Drawable() {
         ownRenderGroup?.dispose()
     }
 
-    override fun onTransformsChanged() {
-        super.onTransformsChanged()
+    override fun onInvalidate(invalidation: Invalidation): Boolean {
+        val invalidation = invalidation - Invalidation.RenderPipe
 
-        if (ownRenderGroup != null)
-            return
+        if (invalidation == None)
+            return false
 
-        _children.fastForEach {
-            it.onTransformsChanged()
+        var childInvalidation = Invalidation.None
+        if (invalidation.hasAny(Invalidation.Transform + Invalidation.DrawSize + Invalidation.Parent))
+            childInvalidation += Invalidation.Transform
+        if (invalidation.hasAny(Invalidation.Color + Invalidation.Parent))
+            childInvalidation += Invalidation.Color
+
+        if (childInvalidation == None)
+            return false
+
+        var anyInvalidated = false
+
+        // TODO: optimization: stop here if we're a render group, so moving one doesn't rewrite its children's vertices;
+        //  needs globalTransform / globalColor / screenSpaceDrawQuad to be derived from the group instead of cached
+        children.fastForEach {
+            if (it.invalidate(childInvalidation))
+                anyInvalidated = true
         }
+
+        return anyInvalidated
     }
 
     companion object {

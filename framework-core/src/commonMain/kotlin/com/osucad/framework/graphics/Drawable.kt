@@ -19,6 +19,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlin.coroutines.EmptyCoroutineContext
 
+private val sharedMatrix = Matrix()
 
 abstract class Drawable : Disposable {
     internal open var renderGroup: RenderGroup? = null
@@ -29,7 +30,10 @@ abstract class Drawable : Disposable {
         }
 
     var parent: Container? = null
-        internal set
+        internal set(value) {
+            field = value
+            invalidate(Parent)
+        }
 
     private var _clock: FrameBasedClock? = null
 
@@ -49,6 +53,16 @@ abstract class Drawable : Disposable {
 
     var loadState: LoadState = NotLoaded
         private set
+
+    private var layoutMembers: LayoutMember? = null
+
+    protected fun <T : LayoutMember> addLayout(member: T): T {
+        check(loadState == NotLoaded) { "Cannot add layout members to loaded drawable" }
+        member.parent = this
+        member.next = layoutMembers
+        layoutMembers = member
+        return member
+    }
 
     internal fun load(clock: FrameBasedClock /* TODO: dependencies: DependencyContainer */) {
         val scope = CoroutineScope(EmptyCoroutineContext)
@@ -89,6 +103,24 @@ abstract class Drawable : Disposable {
         loadState = Loaded
     }
 
+    fun invalidate(invalidation: Invalidation): Boolean {
+        var anyInvalidated = false
+
+        renderGroup?.onChildUpdate(this)
+
+        layoutMembers.forEach {
+            if (it.invalidate(invalidation))
+                anyInvalidated = true
+        }
+
+        if (onInvalidate(invalidation))
+            anyInvalidated = true
+
+        return anyInvalidated
+    }
+
+    protected open fun onInvalidate(invalidation: Invalidation): Boolean = false
+
     protected open suspend fun load() {}
 
     /** hook that gets called immediately after [load] has completed */
@@ -112,7 +144,7 @@ abstract class Drawable : Disposable {
     var position: Vector2 = Vector2.Zero
         set(value) {
             field = value
-            onTransformsChanged()
+            invalidate(Transform)
         }
 
     internal var updated = false
@@ -132,7 +164,7 @@ abstract class Drawable : Disposable {
     var size: Vector2 = Vector2.Zero
         set(value) {
             field = value
-            onTransformsChanged()
+            invalidate(DrawSize)
         }
 
     var width
@@ -150,19 +182,19 @@ abstract class Drawable : Disposable {
     var rotation: Angle = Zero
         set(value) {
             field = value
-            onTransformsChanged()
+            invalidate(Transform)
         }
 
     var scale: Vector2 = One
         set(value) {
             field = value
-            onTransformsChanged()
+            invalidate(Transform)
         }
 
     var origin: Vector2 = Zero
         set(value) {
             field = value
-            onTransformsChanged()
+            invalidate(Transform)
         }
 
     val originPosition: Vector2
@@ -171,51 +203,81 @@ abstract class Drawable : Disposable {
     var color: Color4 = White
         set(value) {
             field = value
-            onTransformsChanged()
+            invalidate(Color)
         }
 
-    val localTransform: Matrix
+    private val localTransform: Matrix
         get() {
             val origin = originPosition
 
-            return Matrix.Identity
-                .translate(-origin.x, -origin.y)
-                .scale(scale)
-                .rotate(rotation)
-                .translate(position)
+            return sharedMatrix.setTransform(
+                x = position.x,
+                y = position.y,
+                pivotX = origin.x,
+                pivotY = origin.y,
+                scaleX = scale.x,
+                scaleY = scale.y,
+                rotation = rotation,
+                skewX = 0f,
+                skewY = 0f,
+            )
         }
 
+    private val groupTransformBacking =
+        addLayout(LayoutValue<Matrix>(Invalidation.Transform + Invalidation.DrawSize + Invalidation.Parent))
+    private val globalTransformBacking =
+        addLayout(LayoutValue<Matrix>(Invalidation.Transform + Invalidation.DrawSize + Invalidation.Parent))
+
     open val groupTransform: Matrix
-        get() = when (val parent = parent) {
-            null -> localTransform
-            else -> parent.groupTransform.copy().append(localTransform)
+        get() = groupTransformBacking.compute {
+            when (val parent = parent) {
+                null -> localTransform.copy()
+                else -> parent.groupTransform.copy().append(localTransform)
+            }
         }
 
     val globalTransform: Matrix
-        get() = when (val parent = parent) {
-            null -> localTransform
-            else -> parent.globalTransform.copy().append(localTransform)
+        get() = globalTransformBacking.compute {
+            when (val parent = parent) {
+                null -> localTransform.copy()
+                else -> parent.globalTransform.copy().append(localTransform)
+            }
         }
 
-    val screenSpaceDrawQuad get() = globalTransform.transformRect(Rectangle(0f, 0f, width, height))
 
-    val groupSpaceDrawQuad get() = groupTransform.transformRect(Rectangle(0f, 0f, width, height))
+    private val groupSpaceDrawQuadBacking =
+        addLayout(LayoutValue<Quad>(Invalidation.Transform + Invalidation.DrawSize + Invalidation.Parent))
+    private val screenSpaceDrawQuadBacking =
+        addLayout(LayoutValue<Quad>(Invalidation.Transform + Invalidation.DrawSize + Invalidation.Parent))
+
+    val screenSpaceDrawQuad
+        get() = screenSpaceDrawQuadBacking.compute {
+            globalTransform.transformRect(Rectangle(0f, 0f, width, height))
+        }
+
+    val groupSpaceDrawQuad
+        get() = groupSpaceDrawQuadBacking.compute {
+            groupTransform.transformRect(Rectangle(0f, 0f, width, height))
+        }
+
+    private val globalColorBacking = addLayout(LayoutValue<Color4>(Invalidation.Color + Invalidation.Parent))
+    private val groupColorBacking = addLayout(LayoutValue<Color4>(Invalidation.Color + Invalidation.Parent))
 
     val globalColor: Color4
-        get() = when (val parent = parent) {
-            null -> color
-            else -> parent.globalColor * color
+        get() = globalColorBacking.compute {
+            when (val parent = parent) {
+                null -> color
+                else -> parent.globalColor * color
+            }
         }
 
     open val groupColor: Color4
-        get() = when (val parent = parent) {
-            null -> color
-            else -> parent.groupColor * color
+        get() = groupColorBacking.compute {
+            when (val parent = parent) {
+                null -> color
+                else -> parent.groupColor * color
+            }
         }
-
-    open fun onTransformsChanged() {
-        renderGroup?.onChildUpdate(this)
-    }
 
     val onDispose: EventSource<Drawable>
         field = Event()
