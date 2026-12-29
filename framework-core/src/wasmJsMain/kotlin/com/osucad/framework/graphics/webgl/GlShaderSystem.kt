@@ -73,9 +73,6 @@ class GlShaderSystem(
 
     private fun WebGLProgram.location(name: String): WebGLUniformLocation? = gl.getUniformLocation(this, name)
 
-    override var isDisposed = false
-        private set
-
     init {
         onDispose += {
             for ([_, program] in this.programCache)

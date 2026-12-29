@@ -86,9 +86,6 @@ abstract class UniformGroup(
 
     private infix fun Int.align(alignment: Int): Int = (this + alignment - 1) / alignment * alignment
 
-    final override var isDisposed = false
-        private set
-
     init {
         onDispose += {
             if (::_buffer.isInitialized)
