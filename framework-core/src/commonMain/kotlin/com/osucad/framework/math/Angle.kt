@@ -17,7 +17,7 @@ value class Angle(
     private val radians: Float
 ) {
     val inRadians get() = radians
-    val inDegrees get() = radians * degreesToRadians
+    val inDegrees get() = radians * radiansToDegrees
 
     fun cos(): Float = cos(radians)
     fun sin(): Float = sin(radians)
