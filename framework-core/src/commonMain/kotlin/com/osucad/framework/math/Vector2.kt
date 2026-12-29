@@ -13,6 +13,16 @@ data class Vector2(
     companion object {
         val Zero = Vector2(0f, 0f)
         val One = Vector2(1f, 1f)
+
+        val TopLeft = Vector2(0f, 0f)
+        val TopCenter = Vector2(0.5f, 0f)
+        val TopRight = Vector2(1f, 0f)
+        val CenterLeft = Vector2(0f, 0.5f)
+        val Center = Vector2(0.5f, 0.5f)
+        val CenterRight = Vector2(1f, 0.5f)
+        val BottomLeft = Vector2(0f, 1f)
+        val BottomCenter = Vector2(0.5f, 1f)
+        val BottomRight = Vector2(1f, 1f)
     }
 
     constructor() : this(0f, 0f)
