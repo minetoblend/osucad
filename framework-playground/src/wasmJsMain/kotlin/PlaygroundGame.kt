@@ -16,7 +16,6 @@ import kotlin.time.Duration.Companion.seconds
 
 class PlaygroundGame : Game() {
     lateinit var sprite: Sprite
-    lateinit var sprite2: Sprite
 
     override suspend fun load() {
         super.load()
@@ -35,10 +34,6 @@ class PlaygroundGame : Game() {
             color = Orange
         }
 
-        sprite2 = Sprite {
-            texture = texture2
-        }
-
         children = [
             Box {
                 size = Vector2(1000f, 1000f)
@@ -48,10 +43,13 @@ class PlaygroundGame : Game() {
             sprite,
             Container {
                 makeRenderGroup()
-                color = Color4.Red
-                alpha = 0.5f
+                color = Orange
+                blendMode = Add
                 children = [
-                    sprite2,
+                    Sprite {
+                        texture = texture2
+                        position = Vector2(100f)
+                    }
                 ]
             },
         ]

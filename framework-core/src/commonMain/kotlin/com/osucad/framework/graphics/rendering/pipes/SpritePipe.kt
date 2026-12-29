@@ -45,6 +45,7 @@ class SpritePipe(
                 quad = drawable.groupSpaceDrawQuad,
                 texture = drawable.texture,
                 color = drawable.groupColorAlpha,
+                blendMode = drawable.globalBlendMode,
             )
         }
     }

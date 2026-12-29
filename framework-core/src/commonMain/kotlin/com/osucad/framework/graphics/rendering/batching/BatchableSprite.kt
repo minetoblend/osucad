@@ -3,6 +3,7 @@
 
 package com.osucad.framework.graphics.rendering.batching
 
+import com.osucad.framework.graphics.BlendMode
 import com.osucad.framework.graphics.Sprite
 import com.osucad.framework.graphics.rendering.textures.Texture
 import com.osucad.framework.math.Color4
@@ -12,6 +13,7 @@ data class BatchableSprite(
     var quad: Quad,
     var texture: Texture,
     var color: Color4,
+    var blendMode: BlendMode,
 ) {
     internal var offset = 0
     internal lateinit var batcher: Batcher
@@ -22,5 +24,6 @@ data class BatchableSprite(
         quad = drawable.groupSpaceDrawQuad
         texture = drawable.texture
         color = drawable.groupColorAlpha
+        blendMode = drawable.globalBlendMode
     }
 }

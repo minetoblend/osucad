@@ -182,11 +182,20 @@ class Batcher(
         batchable: BatchableSprite,
         textureId: UInt,
     ) {
-        (val texture, val quad, val color) = batchable
+        (val texture, val quad, val color, val blendMode) = batchable
 
         (val topLeft, val topRight, val bottomLeft, val bottomRight) = quad
 
-        val premultiplied = color.premultiplied()
+        val premultiplied = when (blendMode) {
+            Add -> Color4(
+                r = color.r * color.a,
+                g = color.g * color.a,
+                b = color.b * color.a,
+                a = 0f,
+            )
+
+            else -> color.premultiplied()
+        }
 
         buffer.writeVertex(
             offset,

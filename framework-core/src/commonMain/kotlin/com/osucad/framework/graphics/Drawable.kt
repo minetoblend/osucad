@@ -238,6 +238,25 @@ abstract class Drawable : Disposable {
             invalidate(Color)
         }
 
+    private val globalBlendModeBacking = addLayout(LayoutValue<BlendMode>(Invalidation.Color + Invalidation.Parent))
+
+    val globalBlendMode: BlendMode
+        get() = globalBlendModeBacking.compute {
+            when (blendMode) {
+                Inherit -> parent?.globalBlendMode ?: Normal
+                else -> blendMode
+            }
+        }
+
+    var blendMode: BlendMode = Inherit
+        set(value) {
+            if (field == value)
+                return
+
+            field = value
+            invalidate(Color)
+        }
+
     var visible: Boolean = true
         set(value) {
             if (field == value) return
@@ -245,16 +264,17 @@ abstract class Drawable : Disposable {
             renderGroup?.onStructureChanged()
         }
 
-    val globallyVisible : Boolean get() {
-        var current: Drawable? = this
-        while (current != null) {
-            if (!current.visible)
-                return false
+    val globallyVisible: Boolean
+        get() {
+            var current: Drawable? = this
+            while (current != null) {
+                if (!current.visible)
+                    return false
 
-            current = current.parent
+                current = current.parent
+            }
+            return true
         }
-        return true
-    }
 
     private val localTransform: Matrix
         get() {
