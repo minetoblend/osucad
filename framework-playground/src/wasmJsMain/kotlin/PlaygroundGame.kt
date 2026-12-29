@@ -31,6 +31,8 @@ class PlaygroundGame : Game() {
 
             texture = texture1
 
+            scale = Vector2(2f, 1f)
+            origin = Vector2(0.5f)
             color = Orange
         }
 

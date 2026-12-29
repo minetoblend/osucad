@@ -12,6 +12,7 @@ data class Vector2(
 ) {
     companion object {
         val Zero = Vector2(0f, 0f)
+        val One = Vector2(1f, 1f)
     }
 
     constructor() : this(0f, 0f)

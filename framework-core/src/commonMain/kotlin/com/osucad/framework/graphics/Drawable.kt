@@ -153,6 +153,21 @@ abstract class Drawable : Disposable {
             onTransformsChanged()
         }
 
+    var scale: Vector2 = One
+        set(value) {
+            field = value
+            onTransformsChanged()
+        }
+
+    var origin: Vector2 = Zero
+        set(value) {
+            field = value
+            onTransformsChanged()
+        }
+
+    val originPosition: Vector2
+        get() = origin * size
+
     var color: Color4 = White
         set(value) {
             field = value
@@ -160,9 +175,15 @@ abstract class Drawable : Disposable {
         }
 
     val localTransform: Matrix
-        get() = Matrix.Identity
-            .rotate(rotation)
-            .translate(position)
+        get() {
+            val origin = originPosition
+
+            return Matrix.Identity
+                .translate(-origin.x, -origin.y)
+                .scale(scale)
+                .rotate(rotation)
+                .translate(position)
+        }
 
     open val groupTransform: Matrix
         get() = when (val parent = parent) {

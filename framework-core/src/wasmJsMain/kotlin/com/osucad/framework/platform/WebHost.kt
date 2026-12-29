@@ -41,12 +41,17 @@ class WebHost(
 
         game.loadAsync(clock)
 
+        game.size = surface.size.toVector2()
+        surface.onResize += {
+            game.size = it.size.toVector2()
+        }
+
         while (true) {
             awaitAnimationFrame()
             clock.processFrame()
+            surface.beginFrame()
             game.updateSubTree()
 
-            surface.beginFrame()
             renderer.beginFrame()
             renderer.render(renderGroup)
             renderer.endFrame()
