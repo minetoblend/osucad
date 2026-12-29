@@ -61,6 +61,10 @@ class PlaygroundGame : Game() {
             }
         }
 
+        setInterval(1.5.seconds) {
+            sprite.visible = !sprite.visible
+        }
+
         position = Vector2(200f, 200f)
     }
 
