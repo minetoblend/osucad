@@ -6,6 +6,7 @@ package com.osucad.framework.graphics
 import com.osucad.framework.graphics.rendering.RenderGroup
 import com.osucad.framework.math.Color4
 import com.osucad.framework.math.Matrix
+import com.osucad.framework.timing.FrameBasedClock
 import com.osucad.framework.utils.fastForEach
 
 @DrawableDsl
@@ -55,6 +56,20 @@ class Container : Drawable() {
             addAll(value)
         }
 
+    override fun onLoaded() {
+        super.onLoaded()
+
+        _children.fastForEach { it.load(clock) }
+    }
+
+    override fun updateSubTree(): Boolean {
+        if (!super.updateSubTree()) return false
+
+        _children.fastForEach { it.updateSubTree() }
+
+        return true
+    }
+
     private val childRenderGroup get() = ownRenderGroup ?: renderGroup
 
     fun <T : Drawable> add(child: T): T = add(children.size, child)
@@ -66,6 +81,9 @@ class Container : Drawable() {
 
         child.parent = this
         child.renderGroup = childRenderGroup
+
+        if (loadState >= Loading)
+            child.load(clock)
 
         childRenderGroup?.onStructureChanged()
 

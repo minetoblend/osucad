@@ -9,6 +9,9 @@ package com.osucad.framework.utils
  * and do not care about concurrent modifications of the list.
  */
 inline fun <T> List<T>.fastForEach(action: (T) -> Unit) {
-    for (i in indices)
+    var i = 0
+    while (i < size) {
         action(get(i))
+        i++
+    }
 }

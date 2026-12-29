@@ -12,6 +12,8 @@ import com.osucad.framework.graphics.webgl.GlRenderer
 import com.osucad.framework.math.Color4
 import com.osucad.framework.math.Vector2
 import com.osucad.framework.math.degrees
+import com.osucad.framework.timing.FramedClock
+import com.osucad.framework.timing.StopwatchClock
 import js.numbers.JsNumbers.toKotlinFloat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -64,6 +66,9 @@ class WebHost(
             ]
         }
 
+        val clock = FramedClock(StopwatchClock(start = true))
+
+        root.load(clock)
 
         val renderGroup = root.makeRenderGroup()
 
@@ -77,13 +82,18 @@ class WebHost(
         root.position = Vector2(200f, 200f)
 
         while (true) {
-            root.x = 200f + cos(performance.now().toKotlinFloat() * 0.001f) * 100f
-
             awaitAnimationFrame()
+            clock.processFrame()
             game.update()
+            root.updateSubTree()
+
+            val time = clock.time.value.toFloat()
+
+            root.x = 200f + cos(time * 0.001f) * 100f
+
             sprite.rotation += 1.degrees
             root.rotation += 1.degrees
-            root.color = Color4.White.copy(a = 0.5f + 0.5f * cos(performance.now().toKotlinFloat() * 0.002f))
+            root.color = Color4.White.copy(a = 0.5f + 0.5f * cos(time * 0.002f))
 
             surface.beginFrame()
             renderer.beginFrame()

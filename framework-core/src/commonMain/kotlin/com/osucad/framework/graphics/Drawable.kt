@@ -13,7 +13,10 @@ import com.osucad.framework.math.Matrix
 import com.osucad.framework.math.Rectangle
 import com.osucad.framework.math.Rectangle.Companion.transformRect
 import com.osucad.framework.math.Vector2
+import com.osucad.framework.timing.FrameBasedClock
+import com.osucad.framework.timing.Milliseconds
 import com.osucad.framework.utils.Disposable
+import com.osucad.framework.utils.throwIfDisposed
 
 
 abstract class Drawable : Disposable {
@@ -26,6 +29,55 @@ abstract class Drawable : Disposable {
 
     var parent: Container? = null
         internal set
+
+    private var _clock: FrameBasedClock? = null
+
+    private var _customClock: FrameBasedClock? = null
+
+    open var clock: FrameBasedClock
+        get() = _clock ?: error("Drawable has not been loaded yet")
+        set(value) {
+            _clock = value
+            _customClock = value
+        }
+
+    var processCustomClock: Boolean = false
+
+    val time: Milliseconds get() = clock.time
+    val elapsed: Milliseconds get() = clock.elapsed
+
+    var loadState: LoadState = NotLoaded
+        private set
+
+    internal fun load(clock: FrameBasedClock /* TODO: dependencies: DependencyContainer */) {
+        if (loadState > NotLoaded)
+            return
+
+        throwIfDisposed()
+
+        loadState = Loading
+        _clock = _customClock ?: clock
+        load()
+        onLoaded()
+        loadState = Loaded
+    }
+
+    protected open fun load() {}
+
+    /** hook that gets called immediately after [load] has completed */
+    protected open fun onLoaded() {}
+
+    protected open fun update() {}
+
+    open fun updateSubTree(): Boolean {
+        throwIfDisposed()
+
+        if (processCustomClock)
+            _customClock?.processFrame()
+
+        update()
+        return true
+    }
 
     open val renderPipe: RenderPipeKey<*>? get() = null
 
@@ -100,15 +152,17 @@ abstract class Drawable : Disposable {
 
     val groupSpaceDrawQuad get() = groupTransform.transformRect(Rectangle(0f, 0f, width, height))
 
-    val globalColor: Color4 get() = when (val parent = parent) {
-        null -> color
-        else -> parent.globalColor * color
-    }
+    val globalColor: Color4
+        get() = when (val parent = parent) {
+            null -> color
+            else -> parent.globalColor * color
+        }
 
-    open val groupColor: Color4 get() = when (val parent = parent) {
-        null -> color
-        else -> parent.groupColor * color
-    }
+    open val groupColor: Color4
+        get() = when (val parent = parent) {
+            null -> color
+            else -> parent.groupColor * color
+        }
 
     open fun onTransformsChanged() {
         renderGroup?.onChildUpdate(this)
