@@ -6,7 +6,6 @@ package com.osucad.framework.platform
 import com.osucad.framework.Game
 import com.osucad.framework.graphics.Container
 import com.osucad.framework.graphics.Sprite
-import com.osucad.framework.graphics.rendering.RenderGroup
 import com.osucad.framework.graphics.rendering.textures.Texture
 import com.osucad.framework.graphics.rendering.textures.fromUrl
 import com.osucad.framework.graphics.webgl.GlRenderer
@@ -56,16 +55,17 @@ class WebHost(
             children = [
                 sprite,
                 Container {
+                    makeRenderGroup()
                     color = Color4.Red.copy(a = 0.5f)
                     children = [
                         sprite2,
                     ]
-                }
+                },
             ]
         }
 
 
-        val renderGroup = RenderGroup(root)
+        val renderGroup = root.makeRenderGroup()
 
         setInterval(1.seconds) {
             sprite.texture = when (sprite.texture) {

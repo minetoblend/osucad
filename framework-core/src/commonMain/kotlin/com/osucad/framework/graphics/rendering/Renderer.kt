@@ -11,6 +11,7 @@ import com.osucad.framework.graphics.rendering.batching.BatchPipe
 import com.osucad.framework.graphics.rendering.pipes.*
 import com.osucad.framework.graphics.rendering.shaders.GlobalUniforms
 import com.osucad.framework.graphics.rendering.shaders.Shader
+import com.osucad.framework.utils.throwIfDisposed
 
 abstract class Renderer {
     abstract fun draw(geometry: Geometry, shader: Shader, topology: Topology, start: Int, count: Int)
@@ -41,10 +42,12 @@ abstract class Renderer {
     val pipes = RenderPipeRegistry {
         +BatchPipe
         +SpritePipe
+        +RenderGroupPipe
     }
 
 
     fun render(group: RenderGroup) {
+        group.throwIfDisposed()
         val batchPipe = pipes[BatchPipe]
 
         batchPipe.setLocalUniforms(group.instructionSet, group.transform, group.color)
@@ -53,7 +56,7 @@ abstract class Renderer {
             for (child in group.updated) {
                 val pipe = pipeOf(child) ?: continue
                 if (pipe.validateRenderable(child)) {
-                    group.structureDidChange = true
+                    group.onStructureChanged()
                     break
                 }
             }
@@ -63,7 +66,15 @@ abstract class Renderer {
             group.instructionSet.reset()
             batchPipe.begin(group.instructionSet)
             group.root.walkAllChildren { child ->
-                pipeOf(child)?.addRenderable(child, group.instructionSet)
+                val nested = (child as? Container)?.ownRenderGroup
+                if (nested != null && nested != group) {
+                    batchPipe.breakBatch(group.instructionSet)
+                    group.instructionSet += RenderGroupInstruction(nested)
+                    false
+                } else {
+                    pipeOf(child)?.addRenderable(child, group.instructionSet)
+                    true
+                }
             }
 
             batchPipe.breakBatch(group.instructionSet)
@@ -87,15 +98,15 @@ abstract class Renderer {
         pipes[drawable.renderPipe ?: return null] as DrawablePipe<Drawable>
 }
 
-private inline fun Container.walkAllChildren(block: (Drawable) -> Unit) {
+private inline fun Container.walkAllChildren(block: (Drawable) -> Boolean) {
     val stack = ArrayDeque<Drawable>()
     stack.addLast(this)
 
     while (stack.isNotEmpty()) {
         val current = stack.removeLast()
-        block(current)
+        val visitChildren = block(current)
 
-        if (current !is Container)
+        if (!visitChildren || current !is Container)
             continue
 
         for (i in current.children.indices.reversed())

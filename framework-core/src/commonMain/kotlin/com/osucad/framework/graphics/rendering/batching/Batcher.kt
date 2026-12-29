@@ -9,13 +9,14 @@ import com.osucad.framework.graphics.rendering.shaders.GlobalUniforms
 import com.osucad.framework.graphics.rendering.textures.TextureSource
 import com.osucad.framework.math.Color4
 import com.osucad.framework.math.Matrix
+import com.osucad.framework.utils.Disposable
 
 class Batcher(
     private val renderer: Renderer,
     private val numTextures: Int,
     globalUniforms: GlobalUniforms,
     private var maxQuads: Int
-) {
+) : Disposable {
     init {
         require(maxQuads > 0) { "maxQuads must be > 0" }
         require(maxQuads <= 16384) { "maxQuads must be <= 16384" }
@@ -260,5 +261,17 @@ class Batcher(
     fun setLocalUniforms(transform: Matrix, color: Color4) {
         shader.locals.transform = transform
         shader.locals.color = color
+    }
+
+    override var isDisposed = false
+        private set
+
+    override fun dispose() {
+        if (isDisposed)
+            return
+
+        isDisposed = true
+        geometry.dispose()
+        shader.locals.dispose()
     }
 }

@@ -10,12 +10,32 @@ import com.osucad.framework.utils.fastForEach
 
 @DrawableDsl
 class Container : Drawable() {
-    var isRenderGroup = false
+    internal var ownRenderGroup: RenderGroup? = null
+        private set
+
+    val isRenderGroup: Boolean get() = ownRenderGroup != null
+
+    fun makeRenderGroup(): RenderGroup {
+        ownRenderGroup?.let { return it }
+
+        renderGroup?.onStructureChanged()
+
+        val group = RenderGroup(this)
+
+        ownRenderGroup = group
+        children.fastForEach { it.renderGroup = group }
+
+        return group
+    }
 
     override var renderGroup: RenderGroup?
         get() = super.renderGroup
         set(value) {
             super.renderGroup = value
+
+            if (isRenderGroup)
+                return
+
             for (child in children)
                 child.renderGroup = value
         }
@@ -35,6 +55,8 @@ class Container : Drawable() {
             addAll(value)
         }
 
+    private val childRenderGroup get() = ownRenderGroup ?: renderGroup
+
     fun <T : Drawable> add(child: T): T = add(children.size, child)
 
     fun <T : Drawable> add(index: Int, child: T): T {
@@ -43,11 +65,9 @@ class Container : Drawable() {
         _children.add(index, child)
 
         child.parent = this
-        child.renderGroup = renderGroup
+        child.renderGroup = childRenderGroup
 
-        renderGroup?.apply {
-            structureDidChange = true
-        }
+        childRenderGroup?.onStructureChanged()
 
         return child
     }
@@ -67,9 +87,7 @@ class Container : Drawable() {
         if (disposeImmediately)
             child.dispose()
 
-        renderGroup?.apply {
-            structureDidChange = true
-        }
+        childRenderGroup?.onStructureChanged()
 
         return true
     }
@@ -82,15 +100,14 @@ class Container : Drawable() {
     override fun doDispose() {
         super.doDispose()
 
-        children.fastForEach {
-            it.dispose()
-        }
+        children.fastForEach { it.dispose() }
+        ownRenderGroup?.dispose()
     }
 
     override fun onTransformsChanged() {
         super.onTransformsChanged()
 
-        if (isRenderGroup)
+        if (ownRenderGroup != null)
             return
 
         _children.fastForEach {

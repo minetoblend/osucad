@@ -39,6 +39,15 @@ class BatchPipe(private val renderer: Renderer) : InstructionPipe<Batch> {
     }
 
     private fun getBatcher(instructionSet: InstructionSet) = batchers.getOrPut(instructionSet) {
-        Batcher(renderer, numTextures = 16, globalUniforms = renderer.uniforms, maxQuads = 1024)
+        val batcher = Batcher(
+            renderer = renderer,
+            numTextures = 16,
+            globalUniforms = renderer.uniforms,
+            maxQuads = 1024
+        )
+        instructionSet.onDispose += {
+            batchers.remove(instructionSet)?.dispose()
+        }
+        batcher
     }
 }
