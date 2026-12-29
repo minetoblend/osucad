@@ -224,6 +224,21 @@ data class Matrix(
     /** Transforms [v] by this matrix. Allocates a new [Vector2]. */
     fun transformPoint(v: Vector2): Vector2 = transformPoint(v.x, v.y)
 
+    /** Transforms the point ([x], [y]) by the inverse of this matrix. Allocates a new [Vector2]. */
+    fun transformPointInverse(x: Float, y: Float): Vector2 {
+        val det = a * d - b * c
+        val dx = x - tx
+        val dy = y - ty
+
+        return Vector2(
+            (d * dx - c * dy) / det,
+            (-b * dx + a * dy) / det,
+        )
+    }
+
+    /** Transforms [v] by the inverse of this matrix. Allocates a new [Vector2]. */
+    fun transformPointInverse(v: Vector2): Vector2 = transformPointInverse(v.x, v.y)
+
     /** Copies all values from [other] into this matrix. Returns `this`. */
     fun copyFrom(other: Matrix): Matrix = apply {
         a = other.a

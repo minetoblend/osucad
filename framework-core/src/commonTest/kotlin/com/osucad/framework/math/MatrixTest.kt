@@ -101,6 +101,15 @@ class MatrixTest {
     }
 
     @Test
+    fun transformPointInverseMatchesInvert() {
+        val m = Matrix().scale(2f, 3f).rotate(30.degrees).shear(0.5f, 0f).translate(10f, -5f)
+        val p = Vector2(7f, 11f)
+
+        assertAlmostEquals(m.copy().invert().transformPoint(p), m.transformPointInverse(p))
+        assertAlmostEquals(p, m.transformPointInverse(m.transformPoint(p)))
+    }
+
+    @Test
     fun invertRoundTrip() {
         val m = Matrix().scale(2f, 3f).rotate(30.degrees).shear(0.5f, 0.2f).translate(5f, -7f)
         val inv = m.copy().invert()

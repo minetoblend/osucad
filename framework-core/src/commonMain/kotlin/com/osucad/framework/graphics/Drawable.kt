@@ -255,6 +255,9 @@ abstract class Drawable : Disposable {
             }
         }
 
+    fun toScreenSpace(v: Vector2) = globalTransform.transformPoint(v)
+    fun toLocalSpace(v: Vector2) = globalTransform.transformPointInverse(v)
+    fun toSpaceOfOtherDrawable(v: Vector2, drawable: Drawable) = drawable.toLocalSpace(toScreenSpace(v))
 
     private val groupSpaceDrawQuadBacking =
         addLayout(LayoutValue<Quad>(Invalidation.Transform + Invalidation.DrawSize + Invalidation.Parent))
@@ -289,6 +292,8 @@ abstract class Drawable : Disposable {
                 else -> parent.groupColor * color
             }
         }
+
+    open operator fun contains(screenSpacePosition: Vector2): Boolean = toLocalSpace(screenSpacePosition) in Rectangle(0f, 0f, width, height)
 
     val onDispose: EventSource<Drawable>
         field = Event()

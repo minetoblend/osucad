@@ -29,6 +29,9 @@ data class Rectangle(
         bottomRight = Vector2(right, bottom)
     )
 
+    operator fun contains(v: Vector2): Boolean =
+        v.x in left..right && v.y in top..bottom
+
     companion object {
         fun Matrix.transformRect(rect: Rectangle): Quad {
             (val left, val right, val top, val bottom) = rect
