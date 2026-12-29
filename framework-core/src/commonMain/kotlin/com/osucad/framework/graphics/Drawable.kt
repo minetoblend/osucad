@@ -202,6 +202,13 @@ abstract class Drawable : Disposable {
             invalidate(Transform)
         }
 
+    var shear: Vector2 = Zero
+        set(value) {
+            if (field == value) return
+            field = value
+            invalidate(Transform)
+        }
+
     var origin: Vector2 = Zero
         set(value) {
             if (field == value) return
@@ -261,8 +268,8 @@ abstract class Drawable : Disposable {
                 scaleX = scale.x,
                 scaleY = scale.y,
                 rotation = rotation,
-                skewX = 0f,
-                skewY = 0f,
+                shearX = -shear.x,
+                shearY = -shear.y,
             )
         }
 

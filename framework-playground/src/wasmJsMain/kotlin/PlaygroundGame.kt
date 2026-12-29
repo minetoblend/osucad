@@ -43,6 +43,7 @@ class PlaygroundGame : Game() {
             Box {
                 size = Vector2(1000f, 1000f)
                 color = Color4.DarkSlateGray
+                shear = Vector2(0.5f, 0f)
             },
             sprite,
             Container {

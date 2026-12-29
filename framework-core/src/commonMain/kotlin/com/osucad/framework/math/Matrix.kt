@@ -3,9 +3,6 @@
 
 package com.osucad.framework.math
 
-import kotlin.math.cos
-import kotlin.math.sin
-
 /**
  * Mutable 2D affine transform. Maps a point `(x, y)` to:
  * ```
@@ -184,13 +181,16 @@ data class Matrix(
         scaleX: Float,
         scaleY: Float,
         rotation: Angle,
-        skewX: Float,
-        skewY: Float
+        shearX: Float,
+        shearY: Float
     ): Matrix = apply {
-        a = cos(rotation.inRadians + skewY) * scaleX
-        b = sin(rotation.inRadians + skewY) * scaleX
-        c = -sin(rotation.inRadians - skewX) * scaleY
-        d = cos(rotation.inRadians - skewX) * scaleY
+        val cs = rotation.cos()
+        val sn = rotation.sin()
+
+        a = (cs - sn * shearY) * scaleX
+        b = (sn + cs * shearY) * scaleX
+        c = (cs * shearX - sn) * scaleY
+        d = (sn * shearX + cs) * scaleY
 
         tx = x - ((pivotX * a) + (pivotY * c))
         ty = y - ((pivotX * b) + (pivotY * d))
