@@ -4,13 +4,23 @@
 package com.osucad.framework.graphics.rendering.pipes
 
 import com.osucad.framework.graphics.rendering.Renderer
+import com.osucad.framework.utils.Disposable
+import com.osucad.framework.utils.DisposableScope
+import com.osucad.framework.utils.disposableScope
 
 class RenderPipeRegistry(
     private val renderPipes: List<RenderPipe?>
-) {
+) : DisposableScope by disposableScope() {
     operator fun <T : RenderPipe> get(key: RenderPipeKey<T>): T {
         @Suppress("UNCHECKED_CAST")
         return renderPipes.getOrNull(key.id) as? T ?: error("No pipe registered for $key")
+    }
+
+    init {
+        onDispose += {
+            for (pipe in renderPipes.filterIsInstance<Disposable>())
+                pipe.dispose()
+        }
     }
 
     companion object {

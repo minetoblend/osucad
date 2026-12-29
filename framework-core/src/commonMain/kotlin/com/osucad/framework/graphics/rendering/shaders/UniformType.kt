@@ -15,26 +15,17 @@ sealed class UniformType<T : Any>(
     val std140Size: Int,
     val alignment: Int,
 ) {
-    abstract fun readValue(buffer: NativeBuffer, offset: Int): T
-
     abstract fun writeValue(buffer: NativeBuffer, offset: Int, value: T)
 
     open fun copyValue(value: T): T = value
 
     object F32 : UniformType<Float>(4, 4) {
-        override fun readValue(buffer: NativeBuffer, offset: Int): Float = buffer.getFloat(offset)
-
         override fun writeValue(buffer: NativeBuffer, offset: Int, value: Float) {
             buffer.setFloat(offset, value)
         }
     }
 
     object Vec2 : UniformType<Vector2>(8, 8) {
-        override fun readValue(buffer: NativeBuffer, offset: Int): Vector2 = Vector2(
-            buffer.getFloat(offset),
-            buffer.getFloat(offset + Float.SIZE_BYTES),
-        )
-
         override fun writeValue(buffer: NativeBuffer, offset: Int, value: Vector2) {
             buffer.setFloat(offset, value.x)
             buffer.setFloat(offset + Float.SIZE_BYTES, value.y)
@@ -42,17 +33,6 @@ sealed class UniformType<T : Any>(
     }
 
     object Vec3 : UniformType<Vector3>(12, 16) {
-        override fun readValue(
-            buffer: NativeBuffer,
-            offset: Int
-        ): Vector3 {
-            return Vector3(
-                buffer.getFloat(offset),
-                buffer.getFloat(offset + Float.SIZE_BYTES),
-                buffer.getFloat(offset + Float.SIZE_BYTES * 2)
-            )
-        }
-
         override fun writeValue(
             buffer: NativeBuffer,
             offset: Int,
@@ -65,18 +45,6 @@ sealed class UniformType<T : Any>(
     }
 
     object Vec4 : UniformType<Vector4>(16, 16) {
-        override fun readValue(
-            buffer: NativeBuffer,
-            offset: Int,
-        ): Vector4 {
-            return Vector4(
-                buffer.getFloat(offset),
-                buffer.getFloat(offset + Float.SIZE_BYTES),
-                buffer.getFloat(offset + Float.SIZE_BYTES * 2),
-                buffer.getFloat(offset + Float.SIZE_BYTES * 3),
-            )
-        }
-
         override fun writeValue(
             buffer: NativeBuffer,
             offset: Int,
@@ -90,18 +58,6 @@ sealed class UniformType<T : Any>(
     }
 
     object Color : UniformType<Color4>(16, 16) {
-        override fun readValue(
-            buffer: NativeBuffer,
-            offset: Int,
-        ): Color4 {
-            return Color4(
-                buffer.getFloat(offset),
-                buffer.getFloat(offset + Float.SIZE_BYTES),
-                buffer.getFloat(offset + Float.SIZE_BYTES * 2),
-                buffer.getFloat(offset + Float.SIZE_BYTES * 3),
-            )
-        }
-
         override fun writeValue(
             buffer: NativeBuffer,
             offset: Int,
@@ -115,23 +71,6 @@ sealed class UniformType<T : Any>(
     }
 
     object PremultipliedColor : UniformType<Color4>(16, 16) {
-        override fun readValue(
-            buffer: NativeBuffer,
-            offset: Int,
-        ): Color4 {
-            val a = buffer.getFloat(offset + Float.SIZE_BYTES * 3)
-
-            if (a == 0f)
-                return Color4.Transparent
-
-            return Color4(
-                buffer.getFloat(offset) / a,
-                buffer.getFloat(offset + Float.SIZE_BYTES) / a,
-                buffer.getFloat(offset + Float.SIZE_BYTES * 2) / a,
-                a,
-            )
-        }
-
         override fun writeValue(
             buffer: NativeBuffer,
             offset: Int,
@@ -147,9 +86,7 @@ sealed class UniformType<T : Any>(
     }
 
     object I32 : UniformType<Int>(4, 4) {
-        override fun readValue(buffer: NativeBuffer, offset: Int): Int = buffer.getInt(offset)
-
-        override fun writeValue(
+      override fun writeValue(
             buffer: NativeBuffer,
             offset: Int,
             value: Int
@@ -159,15 +96,6 @@ sealed class UniformType<T : Any>(
     }
 
     object Mat3 : UniformType<Matrix>(48, 16) {
-        override fun readValue(buffer: NativeBuffer, offset: Int): Matrix = Matrix(
-            a = buffer.getFloat(offset),
-            b = buffer.getFloat(offset + Float.SIZE_BYTES),
-            c = buffer.getFloat(offset + Float.SIZE_BYTES * 4),
-            d = buffer.getFloat(offset + Float.SIZE_BYTES * 5),
-            tx = buffer.getFloat(offset + Float.SIZE_BYTES * 8),
-            ty = buffer.getFloat(offset + Float.SIZE_BYTES * 9),
-        )
-
         override fun writeValue(buffer: NativeBuffer, offset: Int, value: Matrix) {
             buffer.setFloat(offset, value.a)
             buffer.setFloat(offset + Float.SIZE_BYTES, value.b)
@@ -186,30 +114,6 @@ sealed class UniformType<T : Any>(
     }
 
     object Mat4 : UniformType<Matrix4>(64, 16) {
-        override fun readValue(
-            buffer: NativeBuffer,
-            offset: Int
-        ): Matrix4 {
-            return Matrix4(
-                buffer.getFloat(offset),
-                buffer.getFloat(offset + Float.SIZE_BYTES),
-                buffer.getFloat(offset + Float.SIZE_BYTES * 2),
-                buffer.getFloat(offset + Float.SIZE_BYTES * 3),
-                buffer.getFloat(offset + Float.SIZE_BYTES * 4),
-                buffer.getFloat(offset + Float.SIZE_BYTES * 5),
-                buffer.getFloat(offset + Float.SIZE_BYTES * 6),
-                buffer.getFloat(offset + Float.SIZE_BYTES * 7),
-                buffer.getFloat(offset + Float.SIZE_BYTES * 8),
-                buffer.getFloat(offset + Float.SIZE_BYTES * 9),
-                buffer.getFloat(offset + Float.SIZE_BYTES * 10),
-                buffer.getFloat(offset + Float.SIZE_BYTES * 11),
-                buffer.getFloat(offset + Float.SIZE_BYTES * 12),
-                buffer.getFloat(offset + Float.SIZE_BYTES * 13),
-                buffer.getFloat(offset + Float.SIZE_BYTES * 14),
-                buffer.getFloat(offset + Float.SIZE_BYTES * 15),
-            )
-        }
-
         override fun writeValue(
             buffer: NativeBuffer,
             offset: Int,

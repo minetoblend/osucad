@@ -52,6 +52,8 @@ class GlRenderer(
         textures.dispose()
         shaders.dispose()
         surface.dispose()
+        uniforms.dispose()
+        pipes.dispose()
     }
 
     override fun draw(

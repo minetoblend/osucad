@@ -6,11 +6,12 @@ package com.osucad.framework.graphics.rendering
 import com.osucad.framework.graphics.Container
 import com.osucad.framework.graphics.Drawable
 import com.osucad.framework.graphics.rendering.pipes.InstructionSet
-import com.osucad.framework.utils.Disposable
+import com.osucad.framework.utils.DisposableScope
+import com.osucad.framework.utils.disposableScope
 
 class RenderGroup internal constructor(
     val root: Container,
-) : Disposable {
+) : DisposableScope by disposableScope() {
     val instructionSet = InstructionSet()
 
     val transform get() = root.globalTransform
@@ -33,14 +34,9 @@ class RenderGroup internal constructor(
         structureDidChange = true
     }
 
-    override var isDisposed = false
-        private set
-
-    override fun dispose() {
-        if (isDisposed)
-            return
-
-        isDisposed = true
-        instructionSet.dispose()
+    init {
+        onDispose += {
+            instructionSet.dispose()
+        }
     }
 }

@@ -11,11 +11,14 @@ class Sprite : Drawable() {
 
     var texture: Texture = EMPTY
         set(value) {
+            if (field == value)
+                return
+
             field = value
             if (size == Zero)
                 size = value.displaySize
 
-            renderGroup?.onChildUpdate(this)
+            invalidate(RenderPipe)
         }
 
     companion object {

@@ -9,11 +9,20 @@ import com.osucad.framework.graphics.rendering.pipes.InstructionSet
 import com.osucad.framework.graphics.rendering.pipes.RenderPipeKey
 import com.osucad.framework.math.Color4
 import com.osucad.framework.math.Matrix
+import com.osucad.framework.utils.DisposableScope
+import com.osucad.framework.utils.disposableScope
 
-class BatchPipe(private val renderer: Renderer) : InstructionPipe<Batch> {
+class BatchPipe(private val renderer: Renderer) : InstructionPipe<Batch>, DisposableScope by disposableScope() {
     companion object : RenderPipeKey<BatchPipe>(::BatchPipe)
 
     private val batchers = HashMap<InstructionSet, Batcher>()
+
+    init {
+        onDispose += {
+            for (batcher in batchers.values)
+                batcher.dispose()
+        }
+    }
 
     fun begin(instructionSet: InstructionSet) {
         getBatcher(instructionSet).begin()

@@ -6,13 +6,15 @@ package com.osucad.framework.graphics.webgl
 import com.osucad.framework.graphics.rendering.shaders.GlProgram
 import com.osucad.framework.graphics.rendering.shaders.Shader
 import com.osucad.framework.utils.Disposable
+import com.osucad.framework.utils.DisposableScope
+import com.osucad.framework.utils.disposableScope
 import web.gl.*
 
 class GlShaderSystem(
     private val gl: WebGL2RenderingContext,
     private val bufferSystem: GlBufferSystem,
     private val textureSystem: GlTextureSystem,
-) : Disposable {
+) : DisposableScope by disposableScope() {
     private val programCache = HashMap<GlProgram, WebGLProgram>()
 
     fun bind(shader: Shader) {
@@ -74,14 +76,11 @@ class GlShaderSystem(
     override var isDisposed = false
         private set
 
-    override fun dispose() {
-        if (isDisposed)
-            return
-
-        isDisposed = true
-        for ((_, program) in this.programCache)
-            gl.deleteProgram(program)
-        programCache.clear()
-
+    init {
+        onDispose += {
+            for ([_, program] in this.programCache)
+                gl.deleteProgram(program)
+            programCache.clear()
+        }
     }
 }

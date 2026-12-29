@@ -58,7 +58,6 @@ abstract class Drawable : Disposable {
 
     protected fun <T : LayoutMember> addLayout(member: T): T {
         check(loadState == NotLoaded) { "Cannot add layout members to loaded drawable" }
-        member.parent = this
         member.next = layoutMembers
         layoutMembers = member
         return member
@@ -143,6 +142,8 @@ abstract class Drawable : Disposable {
 
     var position: Vector2 = Vector2.Zero
         set(value) {
+            if (field == value) return
+
             field = value
             invalidate(Transform)
         }
@@ -163,6 +164,8 @@ abstract class Drawable : Disposable {
 
     var size: Vector2 = Vector2.Zero
         set(value) {
+            if (field == value) return
+
             field = value
             invalidate(DrawSize)
         }
@@ -181,18 +184,24 @@ abstract class Drawable : Disposable {
 
     var rotation: Angle = Zero
         set(value) {
+            if (field == value) return
+
             field = value
             invalidate(Transform)
         }
 
     var scale: Vector2 = One
         set(value) {
+            if (field == value) return
+
             field = value
             invalidate(Transform)
         }
 
     var origin: Vector2 = Zero
         set(value) {
+            if (field == value) return
+
             field = value
             invalidate(Transform)
         }
@@ -202,6 +211,8 @@ abstract class Drawable : Disposable {
 
     var color: Color4 = White
         set(value) {
+            if (field == value) return
+
             field = value
             invalidate(Color)
         }

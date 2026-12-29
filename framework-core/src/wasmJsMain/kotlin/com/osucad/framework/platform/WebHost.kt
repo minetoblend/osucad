@@ -45,6 +45,7 @@ class WebHost(
         }
 
         game.loadAsync(clock)
+        clock.processFrame()
 
         while (true) {
             awaitAnimationFrame()

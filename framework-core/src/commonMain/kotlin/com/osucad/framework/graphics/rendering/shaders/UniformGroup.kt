@@ -8,13 +8,15 @@ import com.osucad.framework.graphics.rendering.BufferUsage
 import com.osucad.framework.graphics.rendering.NativeBuffer
 import com.osucad.framework.math.*
 import com.osucad.framework.utils.Disposable
+import com.osucad.framework.utils.DisposableScope
+import com.osucad.framework.utils.disposableScope
 import com.osucad.framework.utils.throwIfDisposed
 import kotlin.properties.ReadWriteProperty
 import kotlin.reflect.KProperty
 
 abstract class UniformGroup(
     val name: String,
-) : Disposable {
+) : DisposableScope by disposableScope() {
     private lateinit var _buffer: Buffer
 
     internal val buffer: Buffer
@@ -66,7 +68,8 @@ abstract class UniformGroup(
     protected fun vec2(name: String, initialValue: Vector2 = Vector2.Zero) = uniform(name, Vec2, initialValue)
     protected fun vec3(name: String, initialValue: Vector3 = Vector3.Zero) = uniform(name, Vec3, initialValue)
     protected fun vec4(name: String, initialValue: Vector4 = Vector4.Zero) = uniform(name, Vec4, initialValue)
-    protected fun color(name: String, initialValue: Color4 = Color4.White, premultiplied: Boolean = false) = uniform(name, if (premultiplied) UniformType.PremultipliedColor else Color, initialValue)
+    protected fun color(name: String, initialValue: Color4 = Color4.White, premultiplied: Boolean = false) =
+        uniform(name, if (premultiplied) UniformType.PremultipliedColor else Color, initialValue)
 
     protected fun mat3(name: String, initialValue: Matrix = Matrix.Identity) = uniform(name, Mat3, initialValue)
     protected fun mat4(name: String, initialValue: Matrix4 = Matrix4.Identity) = uniform(name, Mat4, initialValue)
@@ -86,15 +89,13 @@ abstract class UniformGroup(
     final override var isDisposed = false
         private set
 
-    override fun dispose() {
-        if (isDisposed)
-            return
+    init {
+        onDispose += {
+            if (::_buffer.isInitialized)
+                _buffer.dispose()
 
-        isDisposed = true
-        if (::_buffer.isInitialized)
-            _buffer.dispose()
-
-        uniforms.clear()
+            uniforms.clear()
+        }
     }
 }
 

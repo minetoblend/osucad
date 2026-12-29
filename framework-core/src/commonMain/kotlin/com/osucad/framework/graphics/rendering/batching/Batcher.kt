@@ -9,14 +9,15 @@ import com.osucad.framework.graphics.rendering.shaders.GlobalUniforms
 import com.osucad.framework.graphics.rendering.textures.TextureSource
 import com.osucad.framework.math.Color4
 import com.osucad.framework.math.Matrix
-import com.osucad.framework.utils.Disposable
+import com.osucad.framework.utils.DisposableScope
+import com.osucad.framework.utils.disposableScope
 
 class Batcher(
     private val renderer: Renderer,
     private val numTextures: Int,
     globalUniforms: GlobalUniforms,
     private var maxQuads: Int
-) : Disposable {
+) : DisposableScope by disposableScope() {
     init {
         require(maxQuads > 0) { "maxQuads must be > 0" }
         require(maxQuads <= 16384) { "maxQuads must be <= 16384" }
@@ -252,8 +253,8 @@ class Batcher(
             dirty = false
         }
 
-        for (i in batch.textures.indices)
-            shader.textures[i].value = batch.textures[i]
+        for (i in shader.textures.indices)
+            shader.textures[i].value = batch.textures.getOrNull(i)
 
         renderer.draw(geometry, shader, TriangleList, batch.start * 6, batch.size * 6)
     }
@@ -263,15 +264,10 @@ class Batcher(
         shader.locals.color = color
     }
 
-    override var isDisposed = false
-        private set
-
-    override fun dispose() {
-        if (isDisposed)
-            return
-
-        isDisposed = true
-        geometry.dispose()
-        shader.locals.dispose()
+    init {
+        onDispose += {
+            geometry.dispose()
+            shader.locals.dispose()
+        }
     }
 }

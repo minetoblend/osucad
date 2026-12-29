@@ -11,8 +11,6 @@ open class LayoutMember(
 
     internal var next: LayoutMember? = null
 
-    internal var parent: Drawable? = null
-
     fun invalidate(invalidation: Invalidation): Boolean {
         if (!isValid) return false
 
