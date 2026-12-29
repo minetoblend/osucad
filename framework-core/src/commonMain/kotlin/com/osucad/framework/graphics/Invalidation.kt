@@ -27,7 +27,7 @@ value class Invalidation private constructor(val value: Int) {
         /** Signals that [Drawable.size] has changed */
         val DrawSize = Invalidation(1 shl 2)
 
-        /** Signals that [Drawable.groupColor] or [Drawable.globalColor] have been invalidated */
+        /** Signals that [Drawable.groupColorAlpha] or [Drawable.globalColorAlpha] have been invalidated */
         val Color = Invalidation(1 shl 3)
 
         /** Signals that a drawable's parent has changed */

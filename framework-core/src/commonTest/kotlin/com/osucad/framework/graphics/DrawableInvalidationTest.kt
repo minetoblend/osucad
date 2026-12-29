@@ -121,7 +121,7 @@ class DrawableInvalidationTest {
         middle.add(child)
         first.add(middle)
         assertAlmostEquals(Vector2(111f, 111f), child.globalTransform.topLeft)
-        assertEquals(Color4.White, child.globalColor)
+        assertEquals(Color4.White, child.globalColorAlpha)
 
         first.remove(middle, disposeImmediately = false)
         assertAlmostEquals(Vector2(11f, 11f), child.globalTransform.topLeft)
@@ -129,8 +129,8 @@ class DrawableInvalidationTest {
         second.add(middle)
         assertAlmostEquals(Vector2(211f, 211f), child.groupTransform.topLeft)
         assertAlmostEquals(Vector2(211f, 211f), child.globalTransform.topLeft)
-        assertEquals(Color4(0.5f, 1f, 1f, 1f), child.groupColor)
-        assertEquals(Color4(0.5f, 1f, 1f, 1f), child.globalColor)
+        assertEquals(Color4(0.5f, 1f, 1f, 1f), child.groupColorAlpha)
+        assertEquals(Color4(0.5f, 1f, 1f, 1f), child.globalColorAlpha)
     }
 
     @Test
@@ -140,13 +140,13 @@ class DrawableInvalidationTest {
         val top = Container()
         middle.add(child)
         top.add(middle)
-        assertEquals(Color4(1f, 0.5f, 1f, 1f), child.groupColor)
-        assertEquals(Color4(1f, 0.5f, 1f, 1f), child.globalColor)
+        assertEquals(Color4(1f, 0.5f, 1f, 1f), child.groupColorAlpha)
+        assertEquals(Color4(1f, 0.5f, 1f, 1f), child.globalColorAlpha)
 
         top.color = Color4(1f, 0.5f, 1f, 0.5f)
 
-        assertEquals(Color4(1f, 0.25f, 1f, 0.5f), child.groupColor)
-        assertEquals(Color4(1f, 0.25f, 1f, 0.5f), child.globalColor)
+        assertEquals(Color4(1f, 0.25f, 1f, 0.5f), child.groupColorAlpha)
+        assertEquals(Color4(1f, 0.25f, 1f, 0.5f), child.globalColorAlpha)
     }
 
     @Test
@@ -160,14 +160,14 @@ class DrawableInvalidationTest {
         middle.add(child)
         root.add(middle)
         assertAlmostEquals(Vector2(111f, 111f), child.groupSpaceDrawQuad.topLeft)
-        assertEquals(Color4(1f, 1f, 1f, 0.5f), child.groupColor)
+        assertEquals(Color4(1f, 1f, 1f, 0.5f), child.groupColorAlpha)
 
         root.makeRenderGroup()
 
         assertAlmostEquals(Vector2(11f, 11f), child.groupSpaceDrawQuad.topLeft)
         assertAlmostEquals(Vector2(111f, 111f), child.screenSpaceDrawQuad.topLeft)
-        assertEquals(Color4.White, child.groupColor)
-        assertEquals(Color4(1f, 1f, 1f, 0.5f), child.globalColor)
+        assertEquals(Color4.White, child.groupColorAlpha)
+        assertEquals(Color4(1f, 1f, 1f, 0.5f), child.globalColorAlpha)
     }
 
     @Test

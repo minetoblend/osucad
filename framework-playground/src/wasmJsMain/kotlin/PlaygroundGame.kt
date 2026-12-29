@@ -47,7 +47,8 @@ class PlaygroundGame : Game() {
             sprite,
             Container {
                 makeRenderGroup()
-                color = Color4.Red.copy(a = 0.5f)
+                color = Color4.Red
+                alpha = 0.5f
                 children = [
                     sprite2,
                 ]

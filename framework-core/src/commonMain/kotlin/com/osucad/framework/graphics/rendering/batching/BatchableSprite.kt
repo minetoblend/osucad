@@ -21,6 +21,6 @@ data class BatchableSprite(
     fun sync(drawable: Sprite) {
         quad = drawable.groupSpaceDrawQuad
         texture = drawable.texture
-        color = drawable.groupColor
+        color = drawable.groupColorAlpha
     }
 }

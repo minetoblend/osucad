@@ -44,7 +44,7 @@ class SpritePipe(
             BatchableSprite(
                 quad = drawable.groupSpaceDrawQuad,
                 texture = drawable.texture,
-                color = drawable.groupColor,
+                color = drawable.groupColorAlpha,
             )
         }
     }

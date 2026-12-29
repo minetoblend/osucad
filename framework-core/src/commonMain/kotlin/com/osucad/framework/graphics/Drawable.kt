@@ -18,6 +18,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.math.min
 
 private val sharedMatrix = Matrix()
 
@@ -217,6 +218,16 @@ abstract class Drawable : Disposable {
             invalidate(Color)
         }
 
+    var alpha: Float = 1f
+        set(value) {
+            if (field == value) return
+
+            require(value >= 0) { "Alpha must be positive (was $value)" }
+
+            field = min(value, 1f)
+            invalidate(Color)
+        }
+
     private val localTransform: Matrix
         get() {
             val origin = originPosition
@@ -274,26 +285,27 @@ abstract class Drawable : Disposable {
             groupTransform.transformRect(Rectangle(0f, 0f, width, height))
         }
 
-    private val globalColorBacking = addLayout(LayoutValue<Color4>(Invalidation.Color + Invalidation.Parent))
-    private val groupColorBacking = addLayout(LayoutValue<Color4>(Invalidation.Color + Invalidation.Parent))
+    private val globalColorAlphaBacking = addLayout(LayoutValue<Color4>(Invalidation.Color + Invalidation.Parent))
+    private val groupColorAlphaBacking = addLayout(LayoutValue<Color4>(Invalidation.Color + Invalidation.Parent))
 
-    val globalColor: Color4
-        get() = globalColorBacking.compute {
+    val globalColorAlpha: Color4
+        get() = globalColorAlphaBacking.compute {
             when (val parent = parent) {
                 null -> color
-                else -> parent.globalColor * color
-            }
+                else -> parent.globalColorAlpha * color
+            }.multiplyAlpha(alpha)
         }
 
-    open val groupColor: Color4
-        get() = groupColorBacking.compute {
+    open val groupColorAlpha: Color4
+        get() = groupColorAlphaBacking.compute {
             when (val parent = parent) {
                 null -> color
-                else -> parent.groupColor * color
-            }
+                else -> parent.groupColorAlpha * color
+            }.multiplyAlpha(alpha)
         }
 
-    open operator fun contains(screenSpacePosition: Vector2): Boolean = toLocalSpace(screenSpacePosition) in Rectangle(0f, 0f, width, height)
+    open operator fun contains(screenSpacePosition: Vector2): Boolean =
+        toLocalSpace(screenSpacePosition) in Rectangle(0f, 0f, width, height)
 
     val onDispose: EventSource<Drawable>
         field = Event()

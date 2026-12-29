@@ -15,7 +15,7 @@ class RenderGroup internal constructor(
     val instructionSet = InstructionSet()
 
     val transform get() = root.globalTransform
-    val color get() = root.globalColor
+    val color get() = root.globalColorAlpha
 
     var structureDidChange = true
         internal set

@@ -48,8 +48,8 @@ open class Container : Drawable() {
     override val groupTransform: Matrix
         get() = if (isRenderGroup) Matrix.Identity else super.groupTransform
 
-    override val groupColor: Color4
-        get() = if (isRenderGroup) Color4.White else super.groupColor
+    override val groupColorAlpha: Color4
+        get() = if (isRenderGroup) Color4.White else super.groupColorAlpha
 
     private val _children = mutableListOf<Drawable>()
 
