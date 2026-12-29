@@ -105,4 +105,42 @@ class DrawableTransformTest {
         assertAlmostEquals(Vector2(11f, 22f), child.groupTransform.transformPoint(0f, 0f))
         assertAlmostEquals(Vector2(1111f, 2222f), child.globalTransform.transformPoint(0f, 0f))
     }
+
+    @Test
+    fun positiveShearLeansToTheRight() {
+        val drawable = Container {
+            position = Vector2(10f, 20f)
+            shear = Vector2(0.5f, 0f)
+        }
+
+        assertAlmostEquals(Vector2(10f, 20f), drawable.groupTransform.transformPoint(0f, 0f))
+        assertAlmostEquals(Vector2(5f, 30f), drawable.groupTransform.transformPoint(0f, 10f))
+
+        drawable.shear = Vector2(0f, 0.5f)
+        assertAlmostEquals(Vector2(20f, 15f), drawable.groupTransform.transformPoint(10f, 0f))
+    }
+
+    @Test
+    fun shearIsAppliedBetweenScaleAndRotation() {
+        val drawable = Container {
+            scale = Vector2(2f, 3f)
+            shear = Vector2(0.5f, 0f)
+            rotation = 90.degrees
+        }
+
+        // (1, 1) is scaled to (2, 3), sheared to (0.5, 3), then rotated
+        assertAlmostEquals(Vector2(-3f, 0.5f), drawable.groupTransform.transformPoint(1f, 1f))
+    }
+
+    @Test
+    fun originStaysAtPositionWithShear() {
+        val drawable = Container {
+            position = Vector2(100f, 100f)
+            size = Vector2(10f, 20f)
+            origin = Vector2.Center
+            shear = Vector2(0.5f, 0.2f)
+        }
+
+        assertAlmostEquals(Vector2(100f, 100f), drawable.groupTransform.transformPoint(5f, 10f))
+    }
 }

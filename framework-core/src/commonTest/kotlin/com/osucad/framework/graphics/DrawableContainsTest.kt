@@ -150,4 +150,16 @@ class DrawableContainsTest {
         assertAlmostEquals(b.toLocalSpace(Vector2(16f, 28f)), a.toSpaceOfOtherDrawable(point, b))
         assertAlmostEquals(Vector2(23f, -46f), a.toSpaceOfOtherDrawable(point, b))
     }
+
+    @Test
+    fun shearedShape() {
+        val drawable = Container { size = Vector2(100f, 100f) }
+        assertFalse(Vector2(-40f, 90f) in drawable)
+
+        drawable.shear = Vector2(0.5f, 0f)
+
+        // at y = 90 it covers -45..55
+        assertTrue(Vector2(-40f, 90f) in drawable)
+        assertFalse(Vector2(60f, 90f) in drawable)
+    }
 }
