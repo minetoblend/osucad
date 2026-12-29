@@ -16,13 +16,17 @@ class Texture(
 ) {
     companion object {
         val EMPTY = Texture(
-            TextureSource.Buffer(1, 1, NativeBuffer(4))
+            TextureSource.Buffer(1, 1, NativeBuffer(4)).apply {
+                isDisposable = false
+            }
         )
 
         val WHITE = Texture(
             TextureSource.Buffer(1, 1, NativeBuffer(4).apply {
                 setUInt(0, Color4.White.toAbgr())
-            })
+            }).apply {
+                isDisposable = false
+            }
         )
     }
 

@@ -13,6 +13,8 @@ import com.osucad.framework.utils.throwIfDisposed
 sealed class TextureSource(
     var style: TextureStyle,
 ) : Disposable {
+    internal var isDisposable = true
+
     companion object;
 
     abstract val size: Vector2I
@@ -33,14 +35,17 @@ sealed class TextureSource(
         version++
     }
 
-    override fun dispose() {
-        if (isDisposed)
+    final override fun dispose() {
+        if (isDisposed || !isDisposable)
             return
 
         isDisposed = true
+        doDispose()
         onDispose(this)
         onDispose.removeAllListeners()
     }
+
+    protected open fun doDispose() {}
 
     class Bitmap(
         bitmap: PlatformBitmap,
@@ -65,11 +70,7 @@ sealed class TextureSource(
 
         override val size: Vector2I get() = bitmap.size
 
-        override fun dispose() {
-            if (isDisposed)
-                return
-
-            super.dispose()
+        override fun doDispose() {
             bitmap.dispose()
         }
     }
