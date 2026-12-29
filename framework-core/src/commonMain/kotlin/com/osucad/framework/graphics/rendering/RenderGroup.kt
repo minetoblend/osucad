@@ -3,38 +3,30 @@
 
 package com.osucad.framework.graphics.rendering
 
+import com.osucad.framework.graphics.Container
 import com.osucad.framework.graphics.Drawable
 import com.osucad.framework.graphics.rendering.pipes.InstructionSet
+import com.osucad.framework.math.Color4
 import com.osucad.framework.math.Matrix
 
-// TODO: position / rotation + a transform matrix; changing them must not trigger a rebuild or update
-class RenderGroup {
+class RenderGroup(
+    val root: Container,
+) {
     val instructionSet = InstructionSet()
 
-    val children: List<Drawable>
-        field = mutableListOf()
+    val transform get() = root.globalTransform
+    val color get() = root.globalColor
 
-    val transform = Matrix.Identity
-
-    var structureDidChange = false
-
-    fun add(child: Drawable) {
-        check(child.renderGroup == null) { "Child is already in a render group" }
-        children += child
-        child.renderGroup = this
-        structureDidChange = true
-    }
-
-    fun remove(child: Drawable) {
-        if (child.renderGroup != this)
-            return
-
-        children -= child
-        child.renderGroup = null
-        structureDidChange = true
-    }
+    var structureDidChange = true
 
     val updated = mutableListOf<Drawable>()
+
+    init {
+        check(!root.isRenderGroup) { "Cannot create more than one RenderGroup per root container" }
+
+        root.renderGroup = this
+        root.isRenderGroup = true
+    }
 
     fun onChildUpdate(child: Drawable) {
         if (structureDidChange || child.updated)

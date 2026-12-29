@@ -88,6 +88,8 @@ data class Color4(val r: Float, val g: Float, val b: Float, val a: Float) {
         return if (!alwaysOutputAlpha && byteOf(a) == 255u) "#$rh$gh$bh" else "#$rh$gh$bh$ah"
     }
 
+    fun toVector4(): Vector4 = Vector4(r, g, b, a)
+
     fun premultiplied() = Color4(r * a, g * a, b * a, a)
 
     companion object {

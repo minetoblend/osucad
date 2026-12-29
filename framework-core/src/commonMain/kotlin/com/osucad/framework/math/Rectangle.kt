@@ -29,5 +29,17 @@ data class Rectangle(
         bottomRight = Vector2(right, bottom)
     )
 
+    companion object {
+        fun Matrix.transformRect(rect: Rectangle): Quad {
+            (val left, val right, val top, val bottom) = rect
+
+            return Quad(
+                topLeft = transformPoint(left, top),
+                topRight = transformPoint(right, top),
+                bottomRight = transformPoint(right, bottom),
+                bottomLeft = transformPoint(left, bottom)
+            )
+        }
+    }
 }
 

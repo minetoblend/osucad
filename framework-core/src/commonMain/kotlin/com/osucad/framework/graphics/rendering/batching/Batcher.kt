@@ -257,7 +257,8 @@ class Batcher(
         renderer.draw(geometry, shader, TriangleList, batch.start * 6, batch.size * 6)
     }
 
-    fun setTransform(transform: Matrix) {
+    fun setLocalUniforms(transform: Matrix, color: Color4) {
         shader.locals.transform = transform
+        shader.locals.color = color
     }
 }

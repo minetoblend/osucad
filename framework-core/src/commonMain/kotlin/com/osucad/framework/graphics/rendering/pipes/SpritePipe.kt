@@ -42,9 +42,9 @@ class SpritePipe(
             drawable.onDispose += ::destroyRenderable
 
             BatchableSprite(
-                quad = drawable.screenSpaceDrawQuad,
+                quad = drawable.groupSpaceDrawQuad,
                 texture = drawable.texture,
-                color = drawable.color,
+                color = drawable.groupColor,
             )
         }
     }

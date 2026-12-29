@@ -4,6 +4,7 @@
 package com.osucad.framework.graphics.rendering.shaders
 
 import com.osucad.framework.graphics.rendering.NativeBuffer
+import com.osucad.framework.math.Color4
 import com.osucad.framework.math.Matrix
 import com.osucad.framework.math.Matrix4
 import com.osucad.framework.math.Vector2
@@ -85,6 +86,63 @@ sealed class UniformType<T : Any>(
             buffer.setFloat(offset + Float.SIZE_BYTES, value.y)
             buffer.setFloat(offset + Float.SIZE_BYTES * 2, value.z)
             buffer.setFloat(offset + Float.SIZE_BYTES * 3, value.w)
+        }
+    }
+
+    object Color : UniformType<Color4>(16, 16) {
+        override fun readValue(
+            buffer: NativeBuffer,
+            offset: Int,
+        ): Color4 {
+            return Color4(
+                buffer.getFloat(offset),
+                buffer.getFloat(offset + Float.SIZE_BYTES),
+                buffer.getFloat(offset + Float.SIZE_BYTES * 2),
+                buffer.getFloat(offset + Float.SIZE_BYTES * 3),
+            )
+        }
+
+        override fun writeValue(
+            buffer: NativeBuffer,
+            offset: Int,
+            value: Color4,
+        ) {
+            buffer.setFloat(offset, value.r)
+            buffer.setFloat(offset + Float.SIZE_BYTES, value.g)
+            buffer.setFloat(offset + Float.SIZE_BYTES * 2, value.b)
+            buffer.setFloat(offset + Float.SIZE_BYTES * 3, value.a)
+        }
+    }
+
+    object PremultipliedColor : UniformType<Color4>(16, 16) {
+        override fun readValue(
+            buffer: NativeBuffer,
+            offset: Int,
+        ): Color4 {
+            val a = buffer.getFloat(offset + Float.SIZE_BYTES * 3)
+
+            if (a == 0f)
+                return Color4.Transparent
+
+            return Color4(
+                buffer.getFloat(offset) / a,
+                buffer.getFloat(offset + Float.SIZE_BYTES) / a,
+                buffer.getFloat(offset + Float.SIZE_BYTES * 2) / a,
+                a,
+            )
+        }
+
+        override fun writeValue(
+            buffer: NativeBuffer,
+            offset: Int,
+            value: Color4,
+        ) {
+            val a = value.a
+
+            buffer.setFloat(offset, value.r * a)
+            buffer.setFloat(offset + Float.SIZE_BYTES, value.g * a)
+            buffer.setFloat(offset + Float.SIZE_BYTES * 2, value.b * a)
+            buffer.setFloat(offset + Float.SIZE_BYTES * 3, a)
         }
     }
 

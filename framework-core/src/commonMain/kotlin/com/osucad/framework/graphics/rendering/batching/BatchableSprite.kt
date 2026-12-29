@@ -19,8 +19,8 @@ data class BatchableSprite(
     internal var textureId: UInt = 0u
 
     fun sync(drawable: Sprite) {
-        quad = drawable.screenSpaceDrawQuad
+        quad = drawable.groupSpaceDrawQuad
         texture = drawable.texture
-        color = drawable.color
+        color = drawable.groupColor
     }
 }

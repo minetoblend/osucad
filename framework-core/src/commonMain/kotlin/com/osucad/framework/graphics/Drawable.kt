@@ -10,21 +10,29 @@ import com.osucad.framework.graphics.rendering.pipes.RenderPipeKey
 import com.osucad.framework.math.Angle
 import com.osucad.framework.math.Color4
 import com.osucad.framework.math.Matrix
-import com.osucad.framework.math.Quad.Companion.transformQuad
 import com.osucad.framework.math.Rectangle
+import com.osucad.framework.math.Rectangle.Companion.transformRect
 import com.osucad.framework.math.Vector2
 import com.osucad.framework.utils.Disposable
 
 
 abstract class Drawable : Disposable {
-    internal var renderGroup: RenderGroup? = null
+    internal open var renderGroup: RenderGroup? = null
+        set(value) {
+            field = value
+            updated = false
+            value?.onChildUpdate(this)
+        }
+
+    var parent: Container? = null
+        internal set
 
     open val renderPipe: RenderPipeKey<*>? get() = null
 
     var position: Vector2 = Vector2.Zero
         set(value) {
             field = value
-            renderGroup?.onChildUpdate(this)
+            onTransformsChanged()
         }
 
     internal var updated = false
@@ -44,7 +52,7 @@ abstract class Drawable : Disposable {
     var size: Vector2 = Vector2.Zero
         set(value) {
             field = value
-            renderGroup?.onChildUpdate(this)
+            onTransformsChanged()
         }
 
     var width
@@ -62,22 +70,49 @@ abstract class Drawable : Disposable {
     var rotation: Angle = Zero
         set(value) {
             field = value
-            renderGroup?.onChildUpdate(this)
+            onTransformsChanged()
         }
 
     var color: Color4 = White
         set(value) {
             field = value
-            renderGroup?.onChildUpdate(this)
+            onTransformsChanged()
         }
 
-    val globalTransform: Matrix
+    val localTransform: Matrix
         get() = Matrix.Identity
             .rotate(rotation)
             .translate(position)
 
-    val screenSpaceDrawQuad get() = globalTransform.transformQuad(Rectangle(0f, 0f, width, height).toQuad())
+    open val groupTransform: Matrix
+        get() = when (val parent = parent) {
+            null -> localTransform
+            else -> parent.groupTransform.copy().append(localTransform)
+        }
 
+    val globalTransform: Matrix
+        get() = when (val parent = parent) {
+            null -> localTransform
+            else -> parent.globalTransform.copy().append(localTransform)
+        }
+
+    val screenSpaceDrawQuad get() = globalTransform.transformRect(Rectangle(0f, 0f, width, height))
+
+    val groupSpaceDrawQuad get() = groupTransform.transformRect(Rectangle(0f, 0f, width, height))
+
+    val globalColor: Color4 get() = when (val parent = parent) {
+        null -> color
+        else -> parent.globalColor * color
+    }
+
+    open val groupColor: Color4 get() = when (val parent = parent) {
+        null -> color
+        else -> parent.groupColor * color
+    }
+
+    open fun onTransformsChanged() {
+        renderGroup?.onChildUpdate(this)
+    }
 
     val onDispose: EventSource<Drawable>
         field = Event()
@@ -90,7 +125,6 @@ abstract class Drawable : Disposable {
             return
 
         isDisposed = true
-        renderGroup?.remove(this)
         doDispose()
         onDispose(this)
     }

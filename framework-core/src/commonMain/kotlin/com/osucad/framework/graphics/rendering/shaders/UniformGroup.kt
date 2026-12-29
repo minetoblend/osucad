@@ -66,6 +66,8 @@ abstract class UniformGroup(
     protected fun vec2(name: String, initialValue: Vector2 = Vector2.Zero) = uniform(name, Vec2, initialValue)
     protected fun vec3(name: String, initialValue: Vector3 = Vector3.Zero) = uniform(name, Vec3, initialValue)
     protected fun vec4(name: String, initialValue: Vector4 = Vector4.Zero) = uniform(name, Vec4, initialValue)
+    protected fun color(name: String, initialValue: Color4 = Color4.White, premultiplied: Boolean = false) = uniform(name, if (premultiplied) UniformType.PremultipliedColor else Color, initialValue)
+
     protected fun mat3(name: String, initialValue: Matrix = Matrix.Identity) = uniform(name, Mat3, initialValue)
     protected fun mat4(name: String, initialValue: Matrix4 = Matrix4.Identity) = uniform(name, Mat4, initialValue)
 

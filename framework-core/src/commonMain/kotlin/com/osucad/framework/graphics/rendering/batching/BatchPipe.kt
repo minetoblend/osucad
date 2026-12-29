@@ -7,6 +7,7 @@ import com.osucad.framework.graphics.rendering.Renderer
 import com.osucad.framework.graphics.rendering.pipes.InstructionPipe
 import com.osucad.framework.graphics.rendering.pipes.InstructionSet
 import com.osucad.framework.graphics.rendering.pipes.RenderPipeKey
+import com.osucad.framework.math.Color4
 import com.osucad.framework.math.Matrix
 
 class BatchPipe(private val renderer: Renderer) : InstructionPipe<Batch> {
@@ -26,8 +27,8 @@ class BatchPipe(private val renderer: Renderer) : InstructionPipe<Batch> {
         getBatcher(instructionSet).breakBatch(instructionSet)
     }
 
-    fun setTransform(instructionSet: InstructionSet, transform: Matrix) {
-        getBatcher(instructionSet).setTransform(transform)
+    fun setLocalUniforms(instructionSet: InstructionSet, transform: Matrix, color: Color4) {
+        getBatcher(instructionSet).setLocalUniforms(transform, color)
     }
 
     override fun execute(instruction: Batch) {
