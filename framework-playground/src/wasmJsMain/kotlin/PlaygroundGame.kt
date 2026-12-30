@@ -8,12 +8,14 @@ import com.osucad.framework.graphics.Sprite
 import com.osucad.framework.graphics.rendering.Renderer
 import com.osucad.framework.graphics.rendering.textures.Texture
 import com.osucad.framework.graphics.rendering.textures.fromUrl
+import com.osucad.framework.graphics.useHovered
 import com.osucad.framework.input.*
 import com.osucad.framework.math.Color4
 import com.osucad.framework.math.Color4.Companion.Orange
 import com.osucad.framework.math.Vector2
 import com.osucad.framework.math.degrees
 import com.osucad.framework.math.lerp
+import com.osucad.framework.reactivity.effect
 import com.osucad.framework.timing.ms
 import kotlin.math.exp
 import kotlin.time.Duration.Companion.seconds
@@ -22,6 +24,7 @@ class PlaygroundGame : Game() {
     lateinit var sprite: Sprite
     lateinit var sprite2: Sprite
     lateinit var hoverBox: Box
+    var hoverBoxTargetScale = Vector2.One
 
     private val renderer by inject<Renderer>()
 
@@ -106,6 +109,11 @@ class PlaygroundGame : Game() {
                 sprite2.scale = Vector2(1f)
             }
         }
+
+        val hovered by hoverBox.useHovered()
+        effect {
+            hoverBoxTargetScale = if (hovered) Vector2(1.1f) else Vector2(1f)
+        }
     }
 
     override fun update() {
@@ -114,7 +122,7 @@ class PlaygroundGame : Game() {
         sprite.rotation += (elapsed.value.toFloat() * 0.1f).degrees
 
         hoverBox.scale = lerp(
-            if (hoverBox.isHovered) Vector2(1.1f) else Vector2(1f),
+            hoverBoxTargetScale,
             hoverBox.scale,
             exp(-0.03 * elapsed.value).toFloat(),
         )

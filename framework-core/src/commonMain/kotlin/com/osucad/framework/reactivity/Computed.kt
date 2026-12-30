@@ -7,7 +7,6 @@
 package com.osucad.framework.reactivity
 
 import com.osucad.framework.reactivity.ReactiveFlags.Companion.Mutable
-import kotlin.properties.ReadOnlyProperty
 import kotlin.reflect.KProperty
 
 fun <T> computed(getter: () -> T): Computed<T> = Computed { getter() }
@@ -16,10 +15,10 @@ fun <T> computedWithPrevious(getter: (T?) -> T): Computed<T> = Computed(getter)
 
 class Computed<T>(
     private val getter: (T?) -> T
-) : ReactiveNode(), ReadOnlyProperty<Any?, T> {
+) : ReactiveNode(), ReadonlyRef<T> {
     private var _value: T? = null
 
-    val value: T
+    override val value: T
         get() {
             val flags = this.flags
             val needsUpdate = when {

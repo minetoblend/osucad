@@ -7,16 +7,21 @@
 package com.osucad.framework.reactivity
 
 import com.osucad.framework.reactivity.ReactiveFlags.Companion.Mutable
+import kotlin.properties.ReadOnlyProperty
 import kotlin.properties.ReadWriteProperty
 import kotlin.reflect.KProperty
 
+interface ReadonlyRef<T> : ReadOnlyProperty<Any?, T> {
+    val value: T
+}
+
 class Ref<T>(
     value: T
-) : ReactiveNode(), ReadWriteProperty<Any?, T> {
+) : ReactiveNode(), ReadonlyRef<T>, ReadWriteProperty<Any?, T> {
     var currentValue: T = value
     var pendingValue: T = value
 
-    var value: T
+    override var value: T
         get() {
             if (Dirty in flags) {
                 if (update()) {
