@@ -5,11 +5,13 @@ package com.osucad.framework.platform
 
 import com.osucad.framework.Game
 import com.osucad.framework.di.MutableDependencyContainer
+import com.osucad.framework.graphics.FrameDispatcher
 import com.osucad.framework.graphics.rendering.Renderer
 import com.osucad.framework.graphics.webgl.GlRenderer
 import com.osucad.framework.input.RootInputManager
 import com.osucad.framework.timing.FramedClock
 import com.osucad.framework.timing.StopwatchClock
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import web.animations.awaitAnimationFrame
@@ -41,9 +43,12 @@ class WebHost(
             children = [game]
         }
 
+        val frameDispatcher = FrameDispatcher()
+
         val rootDependencies = MutableDependencyContainer().apply {
             provide<Renderer>(renderer)
             provide<Game>(game)
+            provide<CoroutineDispatcher>(frameDispatcher)
         }
 
         root.loadAsync(clock, rootDependencies)
@@ -53,6 +58,8 @@ class WebHost(
             awaitAnimationFrame()
             clock.processFrame()
             surface.beginFrame()
+
+            frameDispatcher.update()
             root.updateSubTree()
 
             renderer.beginFrame()

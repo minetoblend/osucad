@@ -6,6 +6,7 @@ package com.osucad.framework.graphics
 import com.osucad.framework.di.DependencyContainer
 import com.osucad.framework.di.InjectedProperty
 import com.osucad.framework.di.dependencyKeyOf
+import com.osucad.framework.di.find
 import com.osucad.framework.events.Event
 import com.osucad.framework.events.EventSource
 import com.osucad.framework.graphics.rendering.RenderGroup
@@ -111,6 +112,18 @@ abstract class Drawable : Disposable {
 
     private val effectScope: EffectScope
         get() = _effectScope ?: error("cannot use effectScope before load")
+
+    private var _coroutineScope: CoroutineScope? = null
+
+    val coroutineScope: CoroutineScope
+        get() = _coroutineScope ?: createCoroutineScope().also { _coroutineScope = it }
+
+
+    private fun createCoroutineScope(): CoroutineScope {
+        val dependencies = dependencies ?: error("cannot use coroutineScope before load")
+        val dispatcher = dependencies.find<CoroutineDispatcher>() ?: error("no CoroutineDispatcher provided")
+        return CoroutineScope(dispatcher + SupervisorJob()).also { if (isDisposed) it.cancel() }
+    }
 
     internal suspend fun loadAsync(clock: FrameBasedClock, dependencies: DependencyContainer) {
         if (loadState > NotLoaded)
@@ -534,6 +547,7 @@ abstract class Drawable : Disposable {
         isDisposed = true
         loadJob?.cancel()
         _effectScope?.dispose()
+        _coroutineScope?.cancel()
         doDispose()
         onDispose(this)
     }

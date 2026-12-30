@@ -6,9 +6,12 @@ package com.osucad.framework.graphics
 import com.osucad.framework.input.PointerEvent
 import com.osucad.framework.input.minus
 import com.osucad.framework.input.plus
+import com.osucad.framework.reactivity.AsyncComputed
 import com.osucad.framework.reactivity.ReadonlyRef
 import com.osucad.framework.reactivity.Ref
+import com.osucad.framework.reactivity.computedAsync
 import com.osucad.framework.reactivity.onScopeDispose
+import kotlinx.coroutines.CoroutineScope
 
 fun Drawable.useHovered(): ReadonlyRef<Boolean> {
     requestsPositionalInput = true
@@ -28,3 +31,9 @@ fun Drawable.useHovered(): ReadonlyRef<Boolean> {
 
     return hovered
 }
+
+context(drawable: Drawable)
+fun <T> computedAsync(
+    initialValue: T,
+    block: suspend CoroutineScope.() -> T,
+): AsyncComputed<T> = computedAsync(drawable.coroutineScope, initialValue, block)
