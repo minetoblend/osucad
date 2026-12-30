@@ -35,7 +35,9 @@ data class PointerEvent(
     val pointerId: Int,
     val button: PointerButton? = null,
     val pointerType: PointerType = Unknown,
+    var press: PointerPress? = null
 ) : InputEvent() {
+
     init {
         if (type != Move) check(button != null)
     }
@@ -62,6 +64,10 @@ data class PointerEvent(
 
     val screenSpaceDelta: Vector2
         get() = screenSpacePosition - lastScreenSpacePosition
+
+    fun preventClick() {
+        press?.clickPrevented = true
+    }
 
     /** Pointer movement in parent space */
     val delta: Vector2

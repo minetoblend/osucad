@@ -89,6 +89,8 @@ suspend fun PointerEventScope.detectDragGestures(
 
         val firstMove = awaitTouchSlop(down, touchSlopDistance) ?: continue
 
+        down.preventClick()
+
         scope.onDrag(
             firstMove.copy(
                 type = Move,
@@ -125,7 +127,7 @@ suspend fun PointerEventScope.awaitLongPress(
         }
 
         if (canceledBy == null)
-            return down
+            return down.also { down.preventClick() }
     }
 }
 

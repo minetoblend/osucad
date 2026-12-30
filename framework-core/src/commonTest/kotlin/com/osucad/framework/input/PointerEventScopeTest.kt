@@ -564,6 +564,74 @@ class PointerEventScopeTest {
         assertLogged("dragged")
     }
 
+    @Test
+    fun draggingPreventsTheClick() {
+        val drawable = addDraggable()
+        drawable.onClick += { log += "clicked" }
+
+        down(50f)
+        move(70f)
+        up(70f)
+        assertLogged()
+
+        // stays below the touch slop, and isn't affected by the previous press
+        down(50f)
+        move(55f)
+        up(55f)
+        assertLogged("clicked")
+    }
+
+    @Test
+    fun draggingPreventsClicksOnDrawablesInFront() {
+        addDraggable()
+        val item = target()
+        item.onClick += { log += "item clicked" }
+        manager.add(item)
+
+        down(50f)
+        move(70f)
+        up(70f)
+        assertLogged()
+
+        tap(50f)
+        assertLogged("item clicked")
+    }
+
+    @Test
+    fun draggingWithAnotherButtonDoesNotPreventTheClick() {
+        val drawable = addDraggable(PointerButton.Right)
+        drawable.onClick += { log += "clicked" }
+
+        down(50f, button = PointerButton.Left)
+        down(50f, button = PointerButton.Right)
+        move(70f)
+        up(70f, button = PointerButton.Right)
+        assertLogged()
+
+        up(70f, button = PointerButton.Left)
+        assertLogged("clicked")
+    }
+
+    @Test
+    fun longPressesPreventTheClick() {
+        val drawable = target()
+        drawable.onClick += { log += "clicked" }
+        drawable.pointerInput {
+            while (true) awaitLongPress(500.ms)
+        }
+        manager.add(drawable)
+
+        down(50f)
+        updateAt(500)
+        up(50f)
+        assertLogged()
+
+        down(50f)
+        updateAt(700)
+        up(50f)
+        assertLogged("clicked")
+    }
+
     /** Adds a drawable that logs double taps with at most 250ms and 10px in between. */
     private fun addDoubleTappable() {
         val drawable = target()

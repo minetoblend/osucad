@@ -436,6 +436,34 @@ class InputManagerTest {
     }
 
     @Test
+    fun clicksCanBePreventedUntilTheRelease() {
+        for (type in listOf(PointerEventType.Down, PointerEventType.Move, PointerEventType.Up)) {
+            val front = clickable("front")
+            front.onPointerEvent += { if (it.type == type) it.preventClick() }
+            manager.children = listOf(clickable("back"), front)
+
+            down(50f)
+            move(50f)
+            up(50f)
+
+            assertReceived()
+        }
+    }
+
+    @Test
+    fun preventingAClickWhileHoveringHasNoEffect() {
+        val target = clickable("a")
+        target.onPointerMove += { it.preventClick() }
+        manager.add(target)
+
+        move(50f)
+        down(50f)
+        up(50f)
+
+        assertReceived("a Click")
+    }
+
+    @Test
     fun clicksPropagateUntilConsumed() {
         manager.children = listOf(
             clickable("a"),

@@ -10,7 +10,9 @@ import com.osucad.framework.utils.fastForEach
 
 open class InputManager : Container() {
     private val eventQueue = ArrayDeque<PointerEvent>()
-    private val pointerDownInputQueues = LinkedHashMap<PointerKey, List<Drawable>>()
+
+    private val activePresses = LinkedHashMap<PointerKey, PointerPress>()
+
 
     fun enqueue(event: PointerEvent) {
         eventQueue.addLast(event)
@@ -39,20 +41,22 @@ open class InputManager : Container() {
     }
 
     private fun dispatchEvent(event: PointerEvent) {
-        val inputQueue = when (event.type) {
-            Down -> buildPositionalInputQueue(event.screenSpacePosition)
-                .also { pointerDownInputQueues[event.key()] = it }
+        val press = when (event.type) {
+            Down -> PointerPress(buildPositionalInputQueue(event.screenSpacePosition))
+                .also { activePresses[event.key()] = it }
 
-            Up -> pointerDownInputQueues.remove(event.key()) ?: return
+            Up -> activePresses.remove(event.key()) ?: return
 
-            Move -> pointerDownInputQueues.entries.firstOrNull { it.key.pointerId == event.pointerId }?.value
-                ?: buildPositionalInputQueue(event.screenSpacePosition)
+            Move -> activePresses.entries.firstOrNull { it.key.pointerId == event.pointerId }?.value
+                ?: PointerPress(buildPositionalInputQueue(event.screenSpacePosition))
 
             Click -> error("Cannot dispatch ${event::class.simpleName}")
         }
 
-        for (i in inputQueue.indices) {
-            val drawable = inputQueue[i]
+        event.press = press
+
+        for (i in press.inputQueue.indices) {
+            val drawable = press.inputQueue[i]
 
             if (!drawable.canReceiveInput())
                 continue
@@ -62,14 +66,14 @@ open class InputManager : Container() {
 
             if (event.shouldStopPropagation) {
                 if (event.type == Down)
-                    pointerDownInputQueues[event.key()] = inputQueue.take(i + 1)
+                    press.inputQueue = press.inputQueue.take(i + 1)
 
                 break
             }
         }
 
-        if (event.type == Up && event.button == Left)
-            dispatchClick(event, inputQueue)
+        if (event.type == Up && event.button == Left && !press.clickPrevented)
+            dispatchClick(event, press.inputQueue)
     }
 
     private fun dispatchClick(event: PointerEvent, inputQueue: List<Drawable>) {
@@ -91,4 +95,10 @@ open class InputManager : Container() {
     private fun PointerEvent.key() = PointerKey(pointerId, button!!)
 
     private data class PointerKey(val pointerId: Int, val button: PointerButton)
+}
+
+class PointerPress internal constructor(
+    internal var inputQueue: List<Drawable>,
+) {
+    internal var clickPrevented = false
 }
