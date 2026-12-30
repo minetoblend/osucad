@@ -56,6 +56,24 @@ class DrawableEffectScopeTest {
     }
 
     @Test
+    fun effectsCreatedInLoadCompleteAreDisposedToo() {
+        val drawable = object : Container() {
+            override fun loadComplete() {
+                super.loadComplete()
+                logState("a")
+            }
+        }
+        drawable.loadForTest()
+        assertLogged()
+        drawable.updateSubTree()
+        assertLogged("a 0")
+
+        drawable.dispose()
+        state.value = 1
+        assertLogged()
+    }
+
+    @Test
     fun effectsCreatedAfterASuspensionAreDisposedToo() = runTest {
         val gate = CompletableDeferred<Unit>()
         val drawable = LoadingContainer {

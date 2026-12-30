@@ -61,6 +61,19 @@ class EffectScope(
     }
 }
 
+fun onScopeDispose(block: CleanupFn) {
+    effectWithCleanup { block }
+}
+
+inline fun <T> untracked(block: () -> T): T {
+    val sub = setActiveSub(null)
+    return try {
+        block()
+    } finally {
+        setActiveSub(sub)
+    }
+}
+
 internal class EffectScopeInterceptor(
     private val delegate: ContinuationInterceptor?,
 ) : AbstractCoroutineContextElement(ContinuationInterceptor), ContinuationInterceptor {
