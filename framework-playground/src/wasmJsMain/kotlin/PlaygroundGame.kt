@@ -8,6 +8,7 @@ import com.osucad.framework.graphics.Sprite
 import com.osucad.framework.graphics.rendering.Renderer
 import com.osucad.framework.graphics.rendering.textures.Texture
 import com.osucad.framework.graphics.rendering.textures.fromUrl
+import com.osucad.framework.input.plus
 import com.osucad.framework.math.Color4
 import com.osucad.framework.math.Color4.Companion.Orange
 import com.osucad.framework.math.Vector2
@@ -17,6 +18,7 @@ import kotlin.time.Duration.Companion.seconds
 
 class PlaygroundGame : Game() {
     lateinit var sprite: Sprite
+    lateinit var sprite2: Sprite
 
     private val renderer by inject<Renderer>()
 
@@ -39,6 +41,11 @@ class PlaygroundGame : Game() {
             color = Orange
         }
 
+        sprite2 = Sprite {
+            texture = texture2
+            position = Vector2(100f)
+        }
+
         children = [
             Box {
                 size = Vector2(1000f, 1000f)
@@ -51,10 +58,7 @@ class PlaygroundGame : Game() {
                 color = Orange
                 blendMode = Add
                 children = [
-                    Sprite {
-                        texture = texture2
-                        position = Vector2(100f)
-                    }
+                    sprite2
                 ]
             },
         ]
@@ -71,6 +75,35 @@ class PlaygroundGame : Game() {
         }
 
         position = Vector2(200f, 200f)
+
+        sprite.onPointerEvent += {
+            if (it.type == Down) {
+                it.consume()
+                sprite.color = when (sprite.color) {
+                    Red -> White
+                    else -> Red
+                }
+            }
+        }
+
+        var pressed = false
+        sprite2.onPointerEvent += { event ->
+            when (event.type) {
+                Down -> {
+                    pressed = true
+                    event.consume()
+                }
+
+                Up -> {
+                    pressed = false
+                }
+
+                Move -> {
+                    if (pressed)
+                        sprite2.position += event.delta
+                }
+            }
+        }
     }
 
     override fun update() {

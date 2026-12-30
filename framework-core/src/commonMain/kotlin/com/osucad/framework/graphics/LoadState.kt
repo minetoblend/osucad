@@ -6,5 +6,6 @@ package com.osucad.framework.graphics
 enum class LoadState {
     NotLoaded,
     Loading,
+    Ready,
     Loaded,
 }

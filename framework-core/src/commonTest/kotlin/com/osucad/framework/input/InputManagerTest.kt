@@ -1,0 +1,341 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-FileCopyrightText: 2026 Marvin Schürz
+
+package com.osucad.framework.input
+
+import com.osucad.framework.di.MutableDependencyContainer
+import com.osucad.framework.events.Event
+import com.osucad.framework.graphics.Container
+import com.osucad.framework.graphics.Drawable
+import com.osucad.framework.math.Vector2
+import com.osucad.framework.math.assertAlmostEquals
+import com.osucad.framework.timing.FramedClock
+import com.osucad.framework.timing.ManualClock
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+
+class InputManagerTest {
+    private val log = mutableListOf<String>()
+
+    private val manager = InputManager().apply { loadForTest() }
+
+    /** A 100x100 drawable that logs the events it receives, and consumes those of type [consumes]. */
+    private inner class Target(
+        private val name: String,
+        x: Float = 0f,
+        consumes: PointerEventType? = null,
+    ) : Drawable() {
+        init {
+            position = Vector2(x, 0f)
+            size = Vector2(100f, 100f)
+            onPointerEvent += { event ->
+                log += "$name ${event.type}"
+                if (event.type == consumes) event.consume()
+            }
+        }
+    }
+
+    private fun Drawable.loadForTest() = load(FramedClock(ManualClock()), MutableDependencyContainer())
+
+    private fun event(
+        type: PointerEventType,
+        x: Float,
+        y: Float = 50f,
+        pointerId: Int = 0,
+        button: PointerButton? = null,
+    ) = PointerEvent(type, Vector2(x, y), pointerId = pointerId, button = button)
+
+    private fun send(vararg events: PointerEvent) {
+        for (event in events) manager.enqueue(event)
+        manager.updateSubTree()
+    }
+
+    private fun down(x: Float, pointerId: Int = 0, button: PointerButton = PointerButton.Left) =
+        send(event(PointerEventType.Down, x, pointerId = pointerId, button = button))
+
+    private fun up(x: Float, pointerId: Int = 0, button: PointerButton = PointerButton.Left) =
+        send(event(PointerEventType.Up, x, pointerId = pointerId, button = button))
+
+    private fun move(x: Float, pointerId: Int = 0) =
+        send(event(PointerEventType.Move, x, pointerId = pointerId))
+
+    /** Checks what was logged since the last call. */
+    private fun assertReceived(vararg expected: String) {
+        assertEquals(expected.toList(), log.toList())
+        log.clear()
+    }
+
+    @Test
+    fun frontmostDrawablesComeFirst() {
+        val container = Container()
+        container.size = Vector2(100f, 100f)
+        container.onPointerEvent += { log += "container ${it.type}" }
+        container.children = listOf(Target("b"), Target("c"))
+        manager.children = listOf(Target("a"), container, Target("d"))
+
+        move(50f)
+
+        assertReceived("d Move", "c Move", "b Move", "container Move", "a Move")
+    }
+
+    @Test
+    fun onlyVisibleDrawablesUnderThePointerReceiveEvents() {
+        val hidden = Target("hidden")
+        val hiddenParent = Container()
+        hiddenParent.add(Target("hidden child"))
+        manager.children = listOf(Target("a"), Target("b", x = 200f), hidden, hiddenParent)
+        hidden.visible = false
+        hiddenParent.visible = false
+
+        move(50f)
+        assertReceived("a Move")
+
+        move(150f)
+        assertReceived()
+
+        move(250f)
+        assertReceived("b Move")
+    }
+
+    @Test
+    fun childrenOutsideTheirParentReceiveEvents() {
+        val parent = Container()
+        parent.size = Vector2(10f, 10f)
+        parent.add(Target("a", x = 200f))
+        manager.add(parent)
+
+        move(250f)
+
+        assertReceived("a Move")
+    }
+
+    @Test
+    fun handlersCanBeAddedAfterTheDrawable() {
+        val child = Container()
+        child.size = Vector2(100f, 100f)
+        val parent = Container()
+        parent.add(child)
+        manager.add(parent)
+
+        child.onPointerEvent += { log += "child ${it.type}" }
+        move(50f)
+
+        assertReceived("child Move")
+    }
+
+    @Test
+    fun consumingStopsPropagation() {
+        manager.children = listOf(Target("a"), Target("b", consumes = PointerEventType.Move))
+
+        move(50f)
+
+        assertReceived("b Move")
+    }
+
+    @Test
+    fun eventsAreHandledInOrder() {
+        manager.add(Target("a"))
+
+        send(
+            event(PointerEventType.Move, 50f),
+            event(PointerEventType.Down, 50f, button = PointerButton.Left),
+            event(PointerEventType.Up, 50f, button = PointerButton.Left),
+        )
+
+        assertReceived("a Move", "a Down", "a Up")
+    }
+
+    @Test
+    fun positionsAreRelativeToTheTarget() {
+        val positions = mutableListOf<Vector2>()
+        val child = Target("a", x = 5f)
+        child.onPointerEvent += {
+            positions += it.position
+            positions += it.localPosition
+        }
+        val parent = Container()
+        parent.position = Vector2(10f, 20f)
+        parent.scale = Vector2(2f, 2f)
+        parent.add(child)
+        manager.add(parent)
+
+        send(event(PointerEventType.Move, x = 50f, y = 60f))
+
+        assertEquals(2, positions.size)
+        assertAlmostEquals(Vector2(20f, 20f), positions[0])
+        assertAlmostEquals(Vector2(15f, 20f), positions[1])
+    }
+
+    @Test
+    fun deltasAreInParentSpace() {
+        val deltas = mutableListOf<Vector2>()
+        val child = Target("a")
+        // must not affect the delta, unlike the scale of the parent
+        child.scale = Vector2(4f, 4f)
+        child.onPointerEvent += {
+            deltas += it.screenSpaceDelta
+            deltas += it.delta
+        }
+        val parent = Container()
+        parent.position = Vector2(10f, 20f)
+        parent.scale = Vector2(2f, 2f)
+        parent.add(child)
+        manager.add(parent)
+
+        send(
+            PointerEvent(
+                PointerEventType.Move,
+                screenSpacePosition = Vector2(50f, 60f),
+                lastScreenSpacePosition = Vector2(40f, 64f),
+                pointerId = 0,
+            ),
+            event(PointerEventType.Down, x = 50f, y = 60f, button = PointerButton.Left),
+        )
+
+        assertEquals(4, deltas.size)
+        assertAlmostEquals(Vector2(10f, -4f), deltas[0])
+        assertAlmostEquals(Vector2(5f, -2f), deltas[1])
+        assertAlmostEquals(Vector2.Zero, deltas[2])
+        assertAlmostEquals(Vector2.Zero, deltas[3])
+    }
+
+    @Test
+    fun pressedDrawablesKeepReceivingEvents() {
+        manager.children = listOf(Target("a"), Target("b", x = 200f))
+
+        down(50f)
+        move(250f)
+        up(250f)
+        assertReceived("a Down", "a Move", "a Up")
+
+        move(250f)
+        assertReceived("b Move")
+    }
+
+    @Test
+    fun unconsumedPressesAreReleasedEverywhere() {
+        manager.children = listOf(Target("a"), Target("b", consumes = PointerEventType.Up))
+
+        down(50f)
+        up(50f)
+
+        assertReceived("b Down", "a Down", "b Up", "a Up")
+    }
+
+    @Test
+    fun drawablesBehindTheConsumerDoNotTakePartInThePress() {
+        manager.children = listOf(
+            Target("a"),
+            Target("b", consumes = PointerEventType.Down),
+            Target("c"),
+        )
+
+        down(50f)
+        move(50f)
+        up(50f)
+
+        assertReceived("c Down", "b Down", "c Move", "b Move", "c Up", "b Up")
+    }
+
+    @Test
+    fun releasesWithoutAPressAreIgnored() {
+        manager.add(Target("a"))
+
+        up(50f)
+        assertReceived()
+
+        down(50f)
+        up(50f, button = PointerButton.Right)
+        assertReceived("a Down")
+    }
+
+    @Test
+    fun pointersArePressedIndependently() {
+        manager.children = listOf(Target("a"), Target("b", x = 200f))
+
+        down(50f, pointerId = 1)
+        down(250f, pointerId = 2)
+        assertReceived("a Down", "b Down")
+
+        move(150f, pointerId = 2)
+        move(150f, pointerId = 1)
+        assertReceived("b Move", "a Move")
+
+        up(150f, pointerId = 1)
+        move(150f, pointerId = 2)
+        up(150f, pointerId = 2)
+        assertReceived("a Up", "b Move", "b Up")
+    }
+
+    @Test
+    fun movesFollowTheFirstPressedButton() {
+        manager.children = listOf(Target("a"), Target("b", x = 200f))
+
+        down(50f, button = PointerButton.Left)
+        down(250f, button = PointerButton.Right)
+        move(150f)
+        assertReceived("a Down", "b Down", "a Move")
+
+        up(150f, button = PointerButton.Left)
+        move(150f)
+        up(150f, button = PointerButton.Right)
+        assertReceived("a Up", "b Move", "b Up")
+    }
+
+    @Test
+    fun drawablesRemovedDuringAPressAreSkipped() {
+        val removed = Target("removed")
+        val parent = Container()
+        parent.add(Target("child"))
+        manager.children = listOf(Target("a"), removed, parent)
+
+        down(50f)
+        assertReceived("child Down", "removed Down", "a Down")
+
+        manager.remove(removed)
+        // not disposed, and the child itself still has a parent
+        manager.remove(parent, disposeImmediately = false)
+        up(50f)
+
+        assertReceived("a Up")
+    }
+
+    @Test
+    fun drawablesCanRemoveThemselvesWhileHandlingAnEvent() {
+        val front = Target("front")
+        front.onPointerEvent += { manager.remove(front) }
+        manager.children = listOf(Target("back"), front)
+
+        down(50f)
+        up(50f)
+
+        assertReceived("front Down", "back Down", "back Up")
+    }
+
+    @Test
+    fun pressesAndReleasesNeedAButton() {
+        assertFailsWith<IllegalStateException> { event(PointerEventType.Down, 0f) }
+        assertFailsWith<IllegalStateException> { event(PointerEventType.Up, 0f) }
+    }
+
+    @Test
+    fun rootInputManagerReceivesEventsFromItsSource() {
+        val source = object : InputSource {
+            override val onPointerEvent = Event<PointerEvent>()
+        }
+        val root = RootInputManager(source)
+        root.add(Target("a"))
+        root.loadForTest()
+
+        // only subscribes on the first update
+        source.onPointerEvent(event(PointerEventType.Move, 50f))
+        root.updateSubTree()
+        assertReceived()
+
+        source.onPointerEvent(event(PointerEventType.Move, 50f))
+        assertReceived()
+        root.updateSubTree()
+        assertReceived("a Move")
+    }
+}

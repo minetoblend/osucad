@@ -7,6 +7,7 @@ import com.osucad.framework.Game
 import com.osucad.framework.di.MutableDependencyContainer
 import com.osucad.framework.graphics.rendering.Renderer
 import com.osucad.framework.graphics.webgl.GlRenderer
+import com.osucad.framework.input.RootInputManager
 import com.osucad.framework.timing.FramedClock
 import com.osucad.framework.timing.StopwatchClock
 import kotlinx.coroutines.Dispatchers
@@ -34,19 +35,25 @@ class WebHost(
             game.size = it.size.toVector2()
         }
 
+        val inputSource = CanvasInputSource(canvas)
+
+        val root = RootInputManager(inputSource).apply {
+            children = [game]
+        }
+
         val rootDependencies = MutableDependencyContainer().apply {
             provide<Renderer>(renderer)
             provide<Game>(game)
         }
 
-        game.loadAsync(clock, rootDependencies)
+        root.loadAsync(clock, rootDependencies)
         clock.processFrame()
 
         while (true) {
             awaitAnimationFrame()
             clock.processFrame()
             surface.beginFrame()
-            game.updateSubTree()
+            root.updateSubTree()
 
             renderer.beginFrame()
             renderer.render(renderGroup)

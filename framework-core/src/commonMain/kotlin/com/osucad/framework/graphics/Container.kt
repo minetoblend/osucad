@@ -8,6 +8,7 @@ import com.osucad.framework.di.MutableDependencyContainer
 import com.osucad.framework.graphics.rendering.RenderGroup
 import com.osucad.framework.math.Color4
 import com.osucad.framework.math.Matrix
+import com.osucad.framework.math.Vector2
 import com.osucad.framework.utils.fastForEach
 import com.osucad.framework.utils.throwIfDisposed
 import kotlinx.coroutines.coroutineScope
@@ -95,7 +96,7 @@ open class Container : Drawable() {
         return true
     }
 
-    protected inline fun <reified T: Any> provide(value: T) {
+    protected inline fun <reified T : Any> provide(value: T) {
         childDependencies.provide(value)
     }
 
@@ -115,6 +116,8 @@ open class Container : Drawable() {
 
         child.parent = this
         child.renderGroup = childRenderGroup
+        if (child.requestsPositionalInputSubtree)
+            requestsPositionalInputSubtree = true
 
         if (loadState >= Loading)
             child.load(clock, dependenciesForChildren)
@@ -122,6 +125,15 @@ open class Container : Drawable() {
         childRenderGroup?.onStructureChanged()
 
         return child
+    }
+
+    override fun buildPositionalInputQueue(screenSpacePosition: Vector2, queue: MutableList<Drawable>): Boolean {
+        if (!requestsPositionalInputSubtree || !visible)
+            return false
+
+        super.buildPositionalInputQueue(screenSpacePosition, queue)
+        children.fastForEach { it.buildPositionalInputQueue(screenSpacePosition, queue) }
+        return true
     }
 
     fun addAll(children: Iterable<Drawable>) {

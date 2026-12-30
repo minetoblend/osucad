@@ -10,6 +10,9 @@ import com.osucad.framework.events.Event
 import com.osucad.framework.events.EventSource
 import com.osucad.framework.graphics.rendering.RenderGroup
 import com.osucad.framework.graphics.rendering.pipes.RenderPipeKey
+import com.osucad.framework.input.InputHook
+import com.osucad.framework.input.InputManager
+import com.osucad.framework.input.PointerEvent
 import com.osucad.framework.math.*
 import com.osucad.framework.math.Rectangle.Companion.transformRect
 import com.osucad.framework.timing.FrameBasedClock
@@ -111,7 +114,7 @@ abstract class Drawable : Disposable {
             loadJob = null
         }
 
-        loadState = Loaded
+        loadState = Ready
     }
 
     fun invalidate(invalidation: Invalidation): Boolean {
@@ -137,6 +140,9 @@ abstract class Drawable : Disposable {
     /** hook that gets called immediately after [load] has completed */
     protected open suspend fun loadAsyncComplete() {}
 
+    /** hook that gets called on the first update after [load] has completed */
+    protected open fun loadComplete() {}
+
     protected open fun update() {}
 
     open fun updateSubTree(): Boolean {
@@ -144,10 +150,15 @@ abstract class Drawable : Disposable {
             return false
 
         throwIfDisposed()
-        check(loadState == Loaded) { "Drawable has not been loaded yet" }
+        check(loadState >= Ready) { "Drawable has not been loaded yet" }
 
         if (processCustomClock)
             _customClock?.processFrame()
+
+        if (loadState == Ready) {
+            loadState = Loaded
+            loadComplete()
+        }
 
         update()
         return true
@@ -365,6 +376,63 @@ abstract class Drawable : Disposable {
 
     open operator fun contains(screenSpacePosition: Vector2): Boolean =
         toLocalSpace(screenSpacePosition) in Rectangle(0f, 0f, width, height)
+
+    var requestsPositionalInputSubtree: Boolean = false
+        internal set(value) {
+            if (value == field)
+                return
+
+            field = value
+            if (value)
+                parent?.let { it.requestsPositionalInputSubtree = true }
+        }
+
+    var requestsPositionalInput: Boolean = false
+        set(value) {
+            field = value
+            if (value)
+                requestsPositionalInputSubtree = true
+        }
+
+    var onPointerEvent: InputHook<PointerEvent>? = null
+        set(value) {
+            field = value
+            requestsPositionalInput = true
+        }
+
+    internal open fun buildPositionalInputQueue(screenSpacePosition: Vector2, queue: MutableList<Drawable>): Boolean {
+        if (!requestsPositionalInput || !visible)
+            return false
+
+        if (screenSpacePosition !in this)
+            return false
+
+        queue += this
+
+        return true
+    }
+
+    inline fun <reified T : Container> findClosestParent(): T? {
+        var current = parent
+        while (current != null) {
+            if (current is T)
+                return current
+            current = current.parent
+        }
+        return null
+    }
+
+    fun getContainingInputManager(): InputManager? = findClosestParent<InputManager>()
+
+    fun isRootedAt(container: Container): Boolean {
+        var current = parent
+        while (current != null) {
+            if (current == container)
+                return true
+            current = current.parent
+        }
+        return false
+    }
 
     val onDispose: EventSource<Drawable>
         field = Event()
