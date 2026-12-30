@@ -11,6 +11,8 @@ enum class PointerEventType {
     Down,
     Move,
     Click,
+    Hover,
+    HoverLost,
 }
 
 enum class PointerType {
@@ -39,13 +41,13 @@ data class PointerEvent(
 ) : InputEvent() {
 
     init {
-        if (type != Move) check(button != null)
+        if (requiresButton) check(button != null)
     }
 
     internal var target: Drawable? = null
 
     override fun consume() {
-        if (type == Up) return
+        if (type == Up || type == HoverLost) return
 
         super.consume()
     }
@@ -72,4 +74,9 @@ data class PointerEvent(
     /** Pointer movement in parent space */
     val delta: Vector2
         get() = position - (target?.parent?.toLocalSpace(lastScreenSpacePosition) ?: lastScreenSpacePosition)
+
+    private val requiresButton get() = when(type) {
+        Down, Up, Click -> true
+        else -> false
+    }
 }

@@ -38,6 +38,61 @@ open class InputManager : Container() {
 
             dispatchEvent(event)
         }
+
+        updateHover()
+    }
+
+    protected open val handleHoverEvents: Boolean get() = true
+    private var hoverConsumingDrawable: Drawable? = null
+    private var lastMouseEvent: PointerEvent? = null
+    private var hoveredDrawablesBacking = mutableListOf<Drawable>()
+
+    private fun updateHover() {
+        val lastHoverHandled = hoverConsumingDrawable
+        hoverConsumingDrawable = null
+        val lastHovered = hoveredDrawablesBacking.toMutableList()
+        hoveredDrawablesBacking.clear()
+
+        val last = lastMouseEvent ?: return
+        val press = activePresses.entries.firstOrNull { it.key.pointerId == last.pointerId }?.value
+
+        if (handleHoverEvents) {
+            val inputQueue = buildPositionalInputQueue(last.screenSpacePosition)
+
+            val event = last.copy(type = Hover, button = null)
+
+            for (drawable in inputQueue) {
+                if (press != null && drawable !in press.inputQueue && !drawable.isHovered) continue
+                if (!drawable.canReceiveInput()) continue
+
+                hoveredDrawablesBacking.add(drawable)
+                lastHovered.remove(drawable)
+                if (drawable.isHovered) {
+                    if (drawable === lastHoverHandled) {
+                        hoverConsumingDrawable = drawable
+                        break
+                    }
+                    continue
+                }
+                drawable.isHovered = true
+                event.target = drawable
+                drawable.handle(event)
+                if (event.shouldStopPropagation) {
+                    hoverConsumingDrawable = drawable
+                    break
+                }
+            }
+        }
+
+        for (drawable in lastHovered) {
+            val event = last.copy(type = HoverLost, button = null)
+
+            drawable.isHovered = false
+            if (drawable.isDisposed) continue
+
+            event.target = drawable
+            drawable.handle(event)
+        }
     }
 
     private fun dispatchEvent(event: PointerEvent) {
@@ -50,8 +105,11 @@ open class InputManager : Container() {
             Move -> activePresses.entries.firstOrNull { it.key.pointerId == event.pointerId }?.value
                 ?: PointerPress(buildPositionalInputQueue(event.screenSpacePosition))
 
-            Click -> error("Cannot dispatch ${event::class.simpleName}")
+            Click, Hover, HoverLost -> error("Cannot dispatch ${event::class.simpleName}")
         }
+
+        if (event.pointerType == Mouse || event.pointerType == Pen)
+            lastMouseEvent = event
 
         event.press = press
 

@@ -437,6 +437,21 @@ abstract class Drawable : Disposable {
             requestsPositionalInput = true
         }
 
+    var onHover: InputHook<PointerEvent>? = null
+        set(value) {
+            field = value
+            requestsPositionalInput = true
+        }
+
+    var onHoverLost: InputHook<PointerEvent>? = null
+        set(value) {
+            field = value
+            requestsPositionalInput = true
+        }
+
+    var isHovered = false
+        internal set
+
     internal fun handle(event: InputEvent) {
         when (event) {
             is PointerEvent -> {
@@ -449,6 +464,8 @@ abstract class Drawable : Disposable {
                     Up -> onPointerUp?.handle(event)
                     Move -> onPointerMove?.handle(event)
                     Click -> onClick?.handle(event)
+                    Hover -> onHover?.handle(event)
+                    HoverLost -> onHoverLost?.handle(event)
                 }
             }
         }
