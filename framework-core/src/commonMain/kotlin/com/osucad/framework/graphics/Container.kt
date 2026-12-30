@@ -3,6 +3,8 @@
 
 package com.osucad.framework.graphics
 
+import com.osucad.framework.di.DependencyContainer
+import com.osucad.framework.di.MutableDependencyContainer
 import com.osucad.framework.graphics.rendering.RenderGroup
 import com.osucad.framework.math.Color4
 import com.osucad.framework.math.Matrix
@@ -65,15 +67,25 @@ open class Container : Drawable() {
 
         coroutineScope {
             _children.fastForEach {
-                launch(start = UNDISPATCHED) { it.loadAsync(clock) }
+                launch(start = UNDISPATCHED) { it.loadAsync(clock, dependenciesForChildren) }
             }
         }
     }
 
     suspend fun <T : Drawable> loadComponentAsync(child: T): T {
-        child.loadAsync(clock)
+        child.loadAsync(clock, dependenciesForChildren)
         return child
     }
+
+    private var _childDependencies: MutableDependencyContainer? = null
+
+    protected val childDependencies: MutableDependencyContainer
+        get() = _childDependencies
+            ?: MutableDependencyContainer(dependencies ?: error("Drawable has not been loaded yet"))
+                .also { _childDependencies = it }
+
+    private val dependenciesForChildren: DependencyContainer
+        get() = _childDependencies ?: dependencies!!
 
     override fun updateSubTree(): Boolean {
         if (!super.updateSubTree()) return false
@@ -81,6 +93,10 @@ open class Container : Drawable() {
         _children.fastForEach { it.updateSubTree() }
 
         return true
+    }
+
+    protected inline fun <reified T: Any> provide(value: T) {
+        childDependencies.provide(value)
     }
 
     private val childRenderGroup get() = ownRenderGroup ?: renderGroup
@@ -101,7 +117,7 @@ open class Container : Drawable() {
         child.renderGroup = childRenderGroup
 
         if (loadState >= Loading)
-            child.load(clock)
+            child.load(clock, dependenciesForChildren)
 
         childRenderGroup?.onStructureChanged()
 

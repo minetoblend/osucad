@@ -3,6 +3,9 @@
 
 package com.osucad.framework.graphics
 
+import com.osucad.framework.di.DependencyContainer
+import com.osucad.framework.di.InjectedProperty
+import com.osucad.framework.di.dependencyKeyOf
 import com.osucad.framework.events.Event
 import com.osucad.framework.events.EventSource
 import com.osucad.framework.graphics.rendering.RenderGroup
@@ -19,6 +22,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.math.min
+import kotlin.reflect.typeOf
 
 private val sharedMatrix = Matrix()
 
@@ -64,11 +68,17 @@ abstract class Drawable : Disposable {
         return member
     }
 
-    internal fun load(clock: FrameBasedClock /* TODO: dependencies: DependencyContainer */) {
+    var dependencies: DependencyContainer? = null
+        private set
+
+    protected inline fun <reified T> inject(): InjectedProperty<T> =
+        InjectedProperty(dependencyKeyOf<T>(), required = !typeOf<T>().isMarkedNullable)
+
+    internal fun load(clock: FrameBasedClock, dependencies: DependencyContainer) {
         val scope = CoroutineScope(EmptyCoroutineContext)
         var outcome: Result<Unit>? = null
         val job = scope.launch(start = UNDISPATCHED) {
-            outcome = runCatching { loadAsync(clock) }
+            outcome = runCatching { loadAsync(clock, dependencies) }
         }
         if (!job.isCompleted) {
             job.cancel()
@@ -82,7 +92,7 @@ abstract class Drawable : Disposable {
 
     private var loadJob: Job? = null
 
-    internal suspend fun loadAsync(clock: FrameBasedClock /* TODO: dependencies: DependencyContainer */) {
+    internal suspend fun loadAsync(clock: FrameBasedClock, dependencies: DependencyContainer) {
         if (loadState > NotLoaded)
             return
 
@@ -90,6 +100,7 @@ abstract class Drawable : Disposable {
 
         loadState = Loading
         _clock = _customClock ?: clock
+        this.dependencies = dependencies
 
         coroutineScope {
             loadJob = launch(start = UNDISPATCHED) {

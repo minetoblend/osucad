@@ -4,6 +4,8 @@
 package com.osucad.framework.platform
 
 import com.osucad.framework.Game
+import com.osucad.framework.di.MutableDependencyContainer
+import com.osucad.framework.graphics.rendering.Renderer
 import com.osucad.framework.graphics.webgl.GlRenderer
 import com.osucad.framework.timing.FramedClock
 import com.osucad.framework.timing.StopwatchClock
@@ -32,7 +34,12 @@ class WebHost(
             game.size = it.size.toVector2()
         }
 
-        game.loadAsync(clock)
+        val rootDependencies = MutableDependencyContainer().apply {
+            provide<Renderer>(renderer)
+            provide<Game>(game)
+        }
+
+        game.loadAsync(clock, rootDependencies)
         clock.processFrame()
 
         while (true) {

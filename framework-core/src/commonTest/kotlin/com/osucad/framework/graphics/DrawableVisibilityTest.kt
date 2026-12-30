@@ -3,6 +3,7 @@
 
 package com.osucad.framework.graphics
 
+import com.osucad.framework.di.MutableDependencyContainer
 import com.osucad.framework.timing.FramedClock
 import com.osucad.framework.timing.ManualClock
 import kotlin.test.Test
@@ -44,7 +45,7 @@ class DrawableVisibilityTest {
         val sibling = CountingDrawable()
         val middle = Container { children = [child] }
         val top = Container { children = [middle, sibling] }
-        top.load(FramedClock(ManualClock()))
+        top.load(FramedClock(ManualClock()), MutableDependencyContainer())
 
         top.updateSubTree()
         assertEquals(1, child.updates)

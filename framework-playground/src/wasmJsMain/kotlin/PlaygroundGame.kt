@@ -5,6 +5,7 @@ import com.osucad.framework.Game
 import com.osucad.framework.graphics.Box
 import com.osucad.framework.graphics.Container
 import com.osucad.framework.graphics.Sprite
+import com.osucad.framework.graphics.rendering.Renderer
 import com.osucad.framework.graphics.rendering.textures.Texture
 import com.osucad.framework.graphics.rendering.textures.fromUrl
 import com.osucad.framework.math.Color4
@@ -17,8 +18,12 @@ import kotlin.time.Duration.Companion.seconds
 class PlaygroundGame : Game() {
     lateinit var sprite: Sprite
 
+    private val renderer by inject<Renderer>()
+
     override suspend fun load() {
         super.load()
+
+        println("renderer: $renderer")
 
         val texture1 = Texture.fromUrl("textures/test-pattern.png")
         val texture2 = Texture.fromUrl("textures/circle.png")
