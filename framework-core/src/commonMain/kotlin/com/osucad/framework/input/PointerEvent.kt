@@ -10,6 +10,7 @@ enum class PointerEventType {
     Up,
     Down,
     Move,
+    Click,
 }
 
 enum class PointerType {
@@ -27,7 +28,7 @@ enum class PointerButton {
     Forward,
 }
 
-class PointerEvent(
+data class PointerEvent(
     val type: PointerEventType,
     val screenSpacePosition: Vector2,
     val lastScreenSpacePosition: Vector2 = screenSpacePosition,

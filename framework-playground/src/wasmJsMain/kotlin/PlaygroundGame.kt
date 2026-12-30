@@ -76,33 +76,27 @@ class PlaygroundGame : Game() {
 
         position = Vector2(200f, 200f)
 
-        sprite.onPointerEvent += {
-            if (it.type == Down) {
-                it.consume()
-                sprite.color = when (sprite.color) {
-                    Red -> White
-                    else -> Red
-                }
+        sprite.onClick += { event ->
+            event.consume()
+            sprite.color = when (sprite.color) {
+                Red -> White
+                else -> Red
             }
         }
 
         var pressed = false
-        sprite2.onPointerEvent += { event ->
-            when (event.type) {
-                Down -> {
-                    pressed = true
-                    event.consume()
-                }
-
-                Up -> {
-                    pressed = false
-                }
-
-                Move -> {
-                    if (pressed)
-                        sprite2.position += event.delta
-                }
-            }
+        sprite2.onPointerDown += { event ->
+            event.consume()
+            pressed = true
+        }
+        sprite2.onPointerUp += { event ->
+            event.consume()
+            pressed = false
+        }
+        sprite2.onPointerMove += { event ->
+            event.consume()
+            if (pressed)
+                sprite2.position += event.delta
         }
     }
 

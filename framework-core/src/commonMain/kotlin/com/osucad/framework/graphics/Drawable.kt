@@ -10,6 +10,7 @@ import com.osucad.framework.events.Event
 import com.osucad.framework.events.EventSource
 import com.osucad.framework.graphics.rendering.RenderGroup
 import com.osucad.framework.graphics.rendering.pipes.RenderPipeKey
+import com.osucad.framework.input.InputEvent
 import com.osucad.framework.input.InputHook
 import com.osucad.framework.input.InputManager
 import com.osucad.framework.input.PointerEvent
@@ -399,6 +400,47 @@ abstract class Drawable : Disposable {
             field = value
             requestsPositionalInput = true
         }
+
+    var onPointerDown: InputHook<PointerEvent>? = null
+        set(value) {
+            field = value
+            requestsPositionalInput = true
+        }
+
+    var onPointerUp: InputHook<PointerEvent>? = null
+        set(value) {
+            field = value
+            requestsPositionalInput = true
+        }
+
+    var onPointerMove: InputHook<PointerEvent>? = null
+        set(value) {
+            field = value
+            requestsPositionalInput = true
+        }
+
+    var onClick: InputHook<PointerEvent>? = null
+        set(value) {
+            field = value
+            requestsPositionalInput = true
+        }
+
+    internal fun handle(event: InputEvent) {
+        when (event) {
+            is PointerEvent -> {
+                onPointerEvent?.handle(event)
+                if (event.shouldStop)
+                    return
+
+                when (event.type) {
+                    Down -> onPointerDown?.handle(event)
+                    Up -> onPointerUp?.handle(event)
+                    Move -> onPointerMove?.handle(event)
+                    Click -> onClick?.handle(event)
+                }
+            }
+        }
+    }
 
     internal open fun buildPositionalInputQueue(screenSpacePosition: Vector2, queue: MutableList<Drawable>): Boolean {
         if (!requestsPositionalInput || !visible)

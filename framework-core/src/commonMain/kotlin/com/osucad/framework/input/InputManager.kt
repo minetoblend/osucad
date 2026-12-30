@@ -9,10 +9,11 @@ import com.osucad.framework.math.Vector2
 import com.osucad.framework.utils.fastForEach
 
 open class InputManager : Container() {
-    private val queue = ArrayDeque<PointerEvent>()
+    private val eventQueue = ArrayDeque<PointerEvent>()
+    private val pointerDownInputQueues = LinkedHashMap<PointerKey, List<Drawable>>()
 
     fun enqueue(event: PointerEvent) {
-        queue.addLast(event)
+        eventQueue.addLast(event)
     }
 
     private fun buildPositionalInputQueue(position: Vector2): List<Drawable> {
@@ -30,14 +31,12 @@ open class InputManager : Container() {
     override fun update() {
         super.update()
 
-        while (queue.isNotEmpty()) {
-            val event = queue.removeFirst()
+        while (eventQueue.isNotEmpty()) {
+            val event = eventQueue.removeFirst()
 
             dispatchEvent(event)
         }
     }
-
-    private val pointerDownInputQueues = LinkedHashMap<PointerKey, List<Drawable>>()
 
     private fun dispatchEvent(event: PointerEvent) {
         val inputQueue = when (event.type) {
@@ -48,16 +47,18 @@ open class InputManager : Container() {
 
             Move -> pointerDownInputQueues.entries.firstOrNull { it.key.pointerId == event.pointerId }?.value
                 ?: buildPositionalInputQueue(event.screenSpacePosition)
+
+            Click -> error("Cannot dispatch ${event::class.simpleName}")
         }
 
         for (i in inputQueue.indices) {
             val drawable = inputQueue[i]
 
-            if (drawable.isDisposed || !drawable.isRootedAt(this))
+            if (!drawable.canReceiveInput())
                 continue
 
             event.target = drawable
-            drawable.onPointerEvent?.handle(event)
+            drawable.handle(event)
 
             if (event.shouldStop) {
                 if (event.type == Down)
@@ -66,7 +67,26 @@ open class InputManager : Container() {
                 break
             }
         }
+
+        if (event.type == Up && event.button == Left)
+            dispatchClick(event, inputQueue)
     }
+
+    private fun dispatchClick(event: PointerEvent, inputQueue: List<Drawable>) {
+        val click = event.copy(type = Click)
+
+        inputQueue.fastForEach { drawable ->
+            if (!drawable.canReceiveInput() || !drawable.globallyVisible) return@fastForEach
+            if (click.screenSpacePosition !in drawable) return@fastForEach
+
+            click.target = drawable
+            drawable.onClick?.handle(click)
+
+            if (click.shouldStop) return
+        }
+    }
+
+    private fun Drawable.canReceiveInput() = !isDisposed && isRootedAt(this@InputManager)
 
     private fun PointerEvent.key() = PointerKey(pointerId, button!!)
 

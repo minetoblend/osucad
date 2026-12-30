@@ -302,6 +302,19 @@ class InputManagerTest {
     }
 
     @Test
+    fun drawablesHiddenDuringAPressAreStillReleased() {
+        val target = Target("a")
+        target.onClick += { log += "a clicked" }
+        manager.add(target)
+
+        down(50f)
+        target.visible = false
+        up(50f)
+
+        assertReceived("a Down", "a Up")
+    }
+
+    @Test
     fun drawablesCanRemoveThemselvesWhileHandlingAnEvent() {
         val front = Target("front")
         front.onPointerEvent += { manager.remove(front) }
@@ -311,6 +324,170 @@ class InputManagerTest {
         up(50f)
 
         assertReceived("front Down", "back Down", "back Up")
+    }
+
+    /** A 100x100 drawable that only has a click handler. */
+    private fun clickable(name: String, x: Float = 0f, consumes: Boolean = false): Container {
+        val drawable = Container()
+        drawable.position = Vector2(x, 0f)
+        drawable.size = Vector2(100f, 100f)
+        drawable.onClick += {
+            log += "$name ${it.type}"
+            if (consumes) it.consume()
+        }
+        return drawable
+    }
+
+    @Test
+    fun specificHandlersOnlyReceiveTheirType() {
+        val target = Container()
+        target.size = Vector2(100f, 100f)
+        target.onPointerDown += { log += "down handler ${it.type}" }
+        target.onPointerMove += { log += "move handler ${it.type}" }
+        target.onPointerUp += { log += "up handler ${it.type}" }
+        manager.add(target)
+
+        down(50f)
+        move(50f)
+        up(50f)
+
+        assertReceived("down handler Down", "move handler Move", "up handler Up")
+    }
+
+    @Test
+    fun specificHandlersRunAfterTheGeneralOne() {
+        val target = Target("general", consumes = PointerEventType.Down)
+        target.onPointerDown += { log += "specific Down" }
+        target.onPointerMove += { log += "specific Move" }
+        manager.add(target)
+
+        move(50f)
+        assertReceived("general Move", "specific Move")
+
+        down(50f)
+        assertReceived("general Down")
+    }
+
+    @Test
+    fun consumingInASpecificHandlerStopsPropagation() {
+        val front = Container()
+        front.size = Vector2(100f, 100f)
+        front.onPointerDown += { it.consume() }
+        manager.children = listOf(Target("back"), front)
+
+        down(50f)
+        up(50f)
+
+        assertReceived()
+    }
+
+    @Test
+    fun clicksAreSentAfterEveryRelease() {
+        val front = Target("front")
+        front.onClick += { log += "front clicked" }
+        manager.children = listOf(Target("back"), front)
+
+        down(50f)
+        assertReceived("front Down", "back Down")
+
+        up(50f)
+        // the general handler doesn't see the click
+        assertReceived("front Up", "back Up", "front clicked")
+    }
+
+    @Test
+    fun clicksPropagateUntilConsumed() {
+        manager.children = listOf(
+            clickable("a"),
+            clickable("b", consumes = true),
+            clickable("c"),
+        )
+
+        down(50f)
+        up(50f)
+
+        assertReceived("c Click", "b Click")
+    }
+
+    @Test
+    fun clicksNeedPressAndReleaseOnTheSameDrawable() {
+        manager.children = listOf(clickable("a"), clickable("b", x = 200f))
+
+        down(50f)
+        up(250f)
+        assertReceived()
+
+        // leaving in between is fine
+        down(50f)
+        move(250f)
+        up(60f)
+        assertReceived("a Click")
+    }
+
+    @Test
+    fun onlyTheLeftButtonClicks() {
+        manager.add(clickable("a"))
+
+        for (button in PointerButton.entries) {
+            down(50f, button = button)
+            up(50f, button = button)
+        }
+
+        assertReceived("a Click")
+    }
+
+    @Test
+    fun drawablesBehindTheConsumerOfThePressAreNotClicked() {
+        manager.children = listOf(clickable("a"), Target("b", consumes = PointerEventType.Down))
+
+        down(50f)
+        up(50f)
+
+        assertReceived("b Down", "b Up")
+    }
+
+    @Test
+    fun consumingTheReleaseDoesNotPreventTheClick() {
+        manager.children = listOf(clickable("a"), Target("b", consumes = PointerEventType.Up))
+
+        down(50f)
+        up(50f)
+
+        assertReceived("b Down", "b Up", "a Click")
+    }
+
+    @Test
+    fun drawablesRemovedOrHiddenByTheReleaseAreNotClicked() {
+        val removed = clickable("removed")
+        removed.onPointerUp += { manager.remove(removed) }
+        val hidden = clickable("hidden")
+        val hiddenParent = Container()
+        hiddenParent.add(hidden)
+        hidden.onPointerUp += { hiddenParent.visible = false }
+        manager.children = listOf(clickable("a"), removed, hiddenParent)
+
+        down(50f)
+        up(50f)
+
+        assertReceived("a Click")
+    }
+
+    @Test
+    fun clickPositionsAreRelativeToTheTarget() {
+        val positions = mutableListOf<Vector2>()
+        val target = clickable("a", x = 20f)
+        target.onClick += {
+            positions += it.position
+            positions += it.localPosition
+        }
+        manager.add(target)
+
+        down(50f)
+        up(60f)
+
+        assertEquals(2, positions.size)
+        assertAlmostEquals(Vector2(60f, 50f), positions[0])
+        assertAlmostEquals(Vector2(40f, 50f), positions[1])
     }
 
     @Test
