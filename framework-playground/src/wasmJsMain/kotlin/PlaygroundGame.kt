@@ -8,13 +8,12 @@ import com.osucad.framework.graphics.Sprite
 import com.osucad.framework.graphics.rendering.Renderer
 import com.osucad.framework.graphics.rendering.textures.Texture
 import com.osucad.framework.graphics.rendering.textures.fromUrl
-import com.osucad.framework.input.detectDragGestures
-import com.osucad.framework.input.plus
-import com.osucad.framework.input.pointerInput
+import com.osucad.framework.input.*
 import com.osucad.framework.math.Color4
 import com.osucad.framework.math.Color4.Companion.Orange
 import com.osucad.framework.math.Vector2
 import com.osucad.framework.math.degrees
+import com.osucad.framework.timing.ms
 import kotlin.time.Duration.Companion.seconds
 
 class PlaygroundGame : Game() {
@@ -88,6 +87,15 @@ class PlaygroundGame : Game() {
         sprite2.pointerInput {
             detectDragGestures {
                 sprite2.position += it.delta
+            }
+        }
+
+        sprite2.pointerInput {
+            while (true) {
+                awaitLongPress(500.ms, button = Left)
+                sprite2.scale = Vector2(1.1f)
+                awaitPointerUp(button = Left)
+                sprite2.scale = Vector2(1f)
             }
         }
     }

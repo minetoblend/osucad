@@ -9,6 +9,8 @@ import com.osucad.framework.math.Vector2
 import com.osucad.framework.math.assertAlmostEquals
 import com.osucad.framework.timing.FramedClock
 import com.osucad.framework.timing.ManualClock
+import com.osucad.framework.timing.ms
+import kotlinx.coroutines.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -16,8 +18,18 @@ import kotlin.test.assertFailsWith
 class PointerEventScopeTest {
     private val log = mutableListOf<String>()
 
+    private val source = ManualClock()
+
+    private val testClock = FramedClock(source)
+
     private val manager = InputManager().apply {
-        load(FramedClock(ManualClock()), MutableDependencyContainer())
+        load(testClock, MutableDependencyContainer())
+    }
+
+    private fun updateAt(time: Int) {
+        source.time = time.ms
+        testClock.processFrame()
+        manager.updateSubTree()
     }
 
     /** Large enough to stay under the pointer while it's being dragged. */
@@ -368,6 +380,244 @@ class PointerEventScopeTest {
         down(50f)
         move(70f)
         assertLogged("dragged to 70")
+    }
+
+    /** Adds a drawable that logs long presses of 500ms. */
+    private fun addLongPressable() {
+        val drawable = target()
+        drawable.pointerInput {
+            while (true) {
+                val down = awaitLongPress(500.ms)
+                log += "long press at ${down.screenSpacePosition.x.toInt()}"
+            }
+        }
+        manager.add(drawable)
+    }
+
+    @Test
+    fun timeoutsReturnTheResultOfTheBlock() {
+        val drawable = target()
+        drawable.pointerInput {
+            log += "${withTimeoutOrNull(100.ms) { awaitPointerEvent().type }}"
+            // must not be interrupted by the first timeout
+            log += "${awaitPointerEvent().type}"
+        }
+        manager.add(drawable)
+
+        down(50f)
+        updateAt(200)
+        assertLogged("Down")
+
+        up(50f)
+        assertLogged("Up")
+    }
+
+    @Test
+    fun timeoutsReturnNullWhenTheTimeIsUp() {
+        val drawable = target()
+        drawable.pointerInput {
+            awaitPointerDown()
+            log += "${withTimeoutOrNull(100.ms) { awaitPointerUp().type }}"
+            log += "${awaitPointerUp().type}"
+        }
+        manager.add(drawable)
+
+        down(50f)
+        updateAt(99)
+        assertLogged()
+        updateAt(100)
+        assertLogged("null")
+
+        up(50f)
+        assertLogged("Up")
+    }
+
+    @Test
+    fun outerTimeoutsEndInnerOnes() {
+        val drawable = target()
+        drawable.pointerInput {
+            awaitPointerDown()
+            val result = withTimeoutOrNull(100.ms) {
+                withTimeoutOrNull(200.ms) { awaitPointerUp() }
+                log += "after inner"
+            }
+            log += "outer: $result"
+        }
+        manager.add(drawable)
+
+        down(50f)
+        updateAt(100)
+        assertLogged("outer: null")
+
+        updateAt(300)
+        assertLogged()
+    }
+
+    @Test
+    fun longPressesNeedToBeHeld() {
+        addLongPressable()
+
+        down(50f)
+        move(55f)
+        updateAt(499)
+        assertLogged()
+
+        updateAt(500)
+        assertLogged("long press at 50")
+
+        updateAt(2000)
+        assertLogged()
+    }
+
+    @Test
+    fun timeoutsUseTheSchedulerOfTheDrawableUnlessGivenAnother() {
+        val drawable = target()
+        val drawableSource = ManualClock()
+        val drawableClock = FramedClock(drawableSource)
+        drawable.clock = drawableClock
+        drawable.pointerInput {
+            awaitLongPress(500.ms)
+            log += "drawable"
+        }
+        drawable.pointerInput(scheduler = manager.scheduler) {
+            awaitLongPress(500.ms)
+            log += "manager"
+        }
+        manager.add(drawable)
+
+        // the clock of the drawable is paused
+        down(50f)
+        updateAt(500)
+        assertLogged("manager")
+
+        drawableSource.time = 500.ms
+        drawableClock.processFrame()
+        updateAt(500)
+        assertLogged("drawable")
+    }
+
+    @Test
+    fun releasingOrMovingAwayPreventsALongPress() {
+        addLongPressable()
+
+        down(50f)
+        updateAt(300)
+        up(50f)
+        updateAt(600)
+        assertLogged()
+
+        down(50f)
+        move(70f)
+        updateAt(1200)
+        up(70f)
+        assertLogged()
+
+        // the time starts again with every press
+        down(80f)
+        updateAt(1699)
+        assertLogged()
+        updateAt(1700)
+        assertLogged("long press at 80")
+    }
+
+    @Test
+    fun longPressesCanTurnIntoADrag() {
+        val drawable = target()
+        drawable.pointerInput {
+            while (true) drag(awaitLongPress(500.ms)) { drawable.position += it.delta }
+        }
+        manager.add(drawable)
+
+        down(50f)
+        move(70f)
+        up(70f)
+        assertAlmostEquals(Vector2.Zero, drawable.position)
+
+        down(50f)
+        updateAt(500)
+        move(70f)
+        up(70f)
+        assertAlmostEquals(Vector2(20f, 0f), drawable.position)
+    }
+
+    @Test
+    fun draggingAndLongPressesWorkOnTheSameDrawable() {
+        val drawable = target()
+        drawable.pointerInput { detectDragGestures { log += "dragged" } }
+        drawable.pointerInput {
+            while (true) {
+                awaitLongPress(500.ms)
+                log += "long press"
+            }
+        }
+        manager.add(drawable)
+
+        down(50f)
+        updateAt(500)
+        up(50f)
+        assertLogged("long press")
+
+        down(50f)
+        move(70f)
+        updateAt(1500)
+        up(70f)
+        assertLogged("dragged")
+    }
+
+    @Test
+    fun disposingCancelsTheBlock() {
+        val drawable = target()
+        drawable.pointerInput {
+            try {
+                withTimeoutOrNull(100.ms) { awaitPointerUp() }
+                log += "finished"
+            } finally {
+                log += "cleaned up"
+            }
+        }
+        manager.add(drawable)
+
+        manager.remove(drawable)
+        assertLogged("cleaned up")
+
+        updateAt(200)
+        assertLogged()
+    }
+
+    @Test
+    fun cancelledBlocksCannotKeepWaiting() {
+        val drawable = target()
+        drawable.pointerInput {
+            try {
+                awaitPointerEvent()
+            } catch (_: CancellationException) {
+                log += "cancelled"
+            }
+            awaitPointerEvent()
+            log += "continued"
+        }
+
+        drawable.dispose()
+
+        assertLogged("cancelled")
+    }
+
+    @Test
+    fun blocksCanDisposeTheirOwnDrawable() {
+        val drawable = target()
+        drawable.pointerInput {
+            awaitPointerDown()
+            manager.remove(drawable)
+            log += "disposed"
+            awaitPointerEvent()
+            log += "continued"
+        }
+        manager.add(drawable)
+
+        down(50f)
+        up(50f)
+
+        assertLogged("disposed")
     }
 
     @Test

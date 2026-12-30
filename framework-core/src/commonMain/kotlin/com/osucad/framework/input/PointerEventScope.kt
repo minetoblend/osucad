@@ -4,12 +4,23 @@
 package com.osucad.framework.input
 
 import com.osucad.framework.graphics.Drawable
+import com.osucad.framework.timing.Milliseconds
+import com.osucad.framework.timing.Scheduler
+import com.osucad.framework.timing.toMilliseconds
+import kotlinx.coroutines.CancellationException
 import kotlin.coroutines.*
+import kotlin.onFailure
+import kotlin.time.Duration
 
 @RestrictsSuspension
 interface PointerEventScope {
     suspend fun awaitPointerEvent(): PointerEvent
+
+    suspend fun <T> withTimeoutOrNull(duration: Milliseconds, block: suspend PointerEventScope.() -> T): T?
 }
+
+suspend fun <T> PointerEventScope.withTimeoutOrNull(duration: Duration, block: suspend PointerEventScope.() -> T): T? =
+    withTimeoutOrNull(duration.toMilliseconds(), block)
 
 suspend inline fun PointerEventScope.awaitPointerEvent(predicate: (PointerEvent) -> Boolean): PointerEvent {
     while (true) {
@@ -60,11 +71,15 @@ suspend fun PointerEventScope.drag(
 suspend fun PointerEventScope.detectDragGestures(
     button: PointerButton? = Left,
     touchSlopDistance: Float = 10f,
+    shouldStopPropagation: Boolean = true,
     onStart: DragScope.(PointerEvent) -> Unit = {},
     onDrag: DragScope.(PointerEvent) -> Unit,
 ) {
     while (true) {
-        val down = awaitPointerDown(button = button).also { it.consume() }
+        val down = awaitPointerDown(button = button)
+        if (shouldStopPropagation)
+            down.stopPropagation()
+
         val scope = DragScope()
 
         scope.onStart(down)
@@ -89,6 +104,36 @@ suspend fun PointerEventScope.detectDragGestures(
     }
 }
 
+suspend fun PointerEventScope.awaitLongPress(
+    duration: Milliseconds,
+    button: PointerButton = Left,
+    touchSlop: Float = 10f,
+): PointerEvent {
+    while (true) {
+        val down = awaitPointerDown(button = button)
+
+        val canceledBy = withTimeoutOrNull(duration) {
+            awaitPointerEvent {
+                when {
+                    it.pointerId != down.pointerId -> false
+                    it.screenSpacePosition distanceTo down.screenSpacePosition >= touchSlop -> true
+                    it.type == Up && it.button == down.button -> true
+                    else -> false
+                }
+            }
+        }
+
+        if (canceledBy == null)
+            return down
+    }
+}
+
+suspend fun PointerEventScope.awaitLongPress(
+    duration: Duration,
+    button: PointerButton = Left,
+    touchSlop: Float = 10f,
+): PointerEvent = awaitLongPress(duration.toMilliseconds(), button, touchSlop)
+
 suspend fun PointerEventScope.awaitTouchSlop(down: PointerEvent, threshold: Float): PointerEvent? =
     awaitPointerEvent { (val type, val button, val screenSpacePosition, val pointerId) ->
         if (pointerId != down.pointerId)
@@ -101,11 +146,26 @@ suspend fun PointerEventScope.awaitTouchSlop(down: PointerEvent, threshold: Floa
     }
 
 internal class PointerEventScopeImpl(
-    val block: suspend PointerEventScope.() -> Unit
+    val block: suspend PointerEventScope.() -> Unit,
+    val scheduler: Scheduler,
 ) : PointerEventScope {
+    private var cancelled = false
+
+    fun cancel() {
+        if (cancelled) return
+        cancelled = true
+
+        continuation?.let {
+            continuation = null
+            it.resumeWithException(PointerInputCancelledException())
+        }
+    }
+
     private var continuation: Continuation<PointerEvent>? = null
 
     override suspend fun awaitPointerEvent(): PointerEvent {
+        if (cancelled) throw PointerInputCancelledException()
+
         @Suppress("SuspendCoroutineLacksCancellationGuarantees")
         return suspendCoroutine { continuation = it }
     }
@@ -118,14 +178,38 @@ internal class PointerEventScopeImpl(
     }
 
     fun start() {
-        val completion = Continuation(EmptyCoroutineContext) { it.getOrThrow() }
+        val completion = Continuation<Unit>(EmptyCoroutineContext) { result ->
+            result.onFailure { if (it !is PointerInputCancelledException) throw it }
+        }
 
         block.startCoroutine(this, completion)
     }
+
+    override suspend fun <T> withTimeoutOrNull(duration: Milliseconds, block: suspend PointerEventScope.() -> T): T? {
+        val timeout = PointerTimeoutException()
+        val task = scheduler.addDelayed(duration) {
+            continuation?.let {
+                continuation = null
+                it.resumeWithException(timeout)
+            }
+        }
+
+        return try {
+            block()
+        } catch (e: PointerTimeoutException) {
+            if (e !== timeout) throw e
+            null
+        } finally {
+            task.cancel()
+        }
+    }
 }
 
-fun Drawable.pointerInput(block: suspend PointerEventScope.() -> Unit) {
-    val scope = PointerEventScopeImpl(block)
+fun Drawable.pointerInput(
+    scheduler: Scheduler = this.scheduler,
+    block: suspend PointerEventScope.() -> Unit
+) {
+    val scope = PointerEventScopeImpl(block, scheduler)
     scope.start()
 
     onPointerEvent += { event ->
@@ -134,4 +218,10 @@ fun Drawable.pointerInput(block: suspend PointerEventScope.() -> Unit) {
         scope.resume(cloned)
         event.copyFlags(cloned)
     }
+
+    onDispose += { scope.cancel() }
 }
+
+class PointerTimeoutException : CancellationException("Pointer timeout")
+
+class PointerInputCancelledException : CancellationException("Pointer input cancelled")
