@@ -8,7 +8,11 @@ import com.osucad.framework.graphics.Sprite
 import com.osucad.framework.graphics.rendering.Renderer
 import com.osucad.framework.graphics.rendering.textures.Texture
 import com.osucad.framework.graphics.rendering.textures.fromUrl
+import com.osucad.framework.input.awaitPointerDown
+import com.osucad.framework.input.detectDragGestures
+import com.osucad.framework.input.drag
 import com.osucad.framework.input.plus
+import com.osucad.framework.input.pointerInput
 import com.osucad.framework.math.Color4
 import com.osucad.framework.math.Color4.Companion.Orange
 import com.osucad.framework.math.Vector2
@@ -84,19 +88,10 @@ class PlaygroundGame : Game() {
             }
         }
 
-        var pressed = false
-        sprite2.onPointerDown += { event ->
-            event.consume()
-            pressed = true
-        }
-        sprite2.onPointerUp += { event ->
-            event.consume()
-            pressed = false
-        }
-        sprite2.onPointerMove += { event ->
-            event.consume()
-            if (pressed)
-                sprite2.position += event.delta
+        sprite2.pointerInput {
+            detectDragGestures {
+                sprite2.position += it.delta
+            }
         }
     }
 
