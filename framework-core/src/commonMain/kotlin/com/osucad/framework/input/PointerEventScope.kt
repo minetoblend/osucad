@@ -132,7 +132,6 @@ fun Drawable.pointerInput(block: suspend PointerEventScope.() -> Unit) {
         val cloned = event.copy()
         cloned.target = this
         scope.resume(cloned)
-        if (cloned.isConsumed)
-            event.consume()
+        event.copyFlags(cloned)
     }
 }

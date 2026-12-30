@@ -60,7 +60,7 @@ open class InputManager : Container() {
             event.target = drawable
             drawable.handle(event)
 
-            if (event.shouldStop) {
+            if (event.shouldStopPropagation) {
                 if (event.type == Down)
                     pointerDownInputQueues[event.key()] = inputQueue.take(i + 1)
 
@@ -82,7 +82,7 @@ open class InputManager : Container() {
             click.target = drawable
             drawable.onClick?.handle(click)
 
-            if (click.shouldStop) return
+            if (click.shouldStopPropagation) return
         }
     }
 

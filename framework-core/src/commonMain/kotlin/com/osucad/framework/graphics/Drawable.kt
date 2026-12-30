@@ -441,7 +441,7 @@ abstract class Drawable : Disposable {
         when (event) {
             is PointerEvent -> {
                 onPointerEvent?.handle(event)
-                if (event.shouldStop)
+                if (event.isConsumed)
                     return
 
                 when (event.type) {

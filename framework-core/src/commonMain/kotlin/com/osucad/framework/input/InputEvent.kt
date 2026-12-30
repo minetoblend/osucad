@@ -7,9 +7,22 @@ abstract class InputEvent {
     var isConsumed = false
         private set
 
-    fun consume() {
+    protected var propagationStopped = false
+        private set
+
+    open fun consume() {
         isConsumed = true
+        propagationStopped = true
     }
 
-    open val shouldStop: Boolean get() = isConsumed
+    fun stopPropagation() {
+        propagationStopped = true
+    }
+
+    open val shouldStopPropagation: Boolean get() = propagationStopped
+
+    internal fun copyFlags(other: InputEvent) {
+        if (other.isConsumed) isConsumed = true
+        if (other.propagationStopped) propagationStopped = true
+    }
 }

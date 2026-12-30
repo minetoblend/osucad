@@ -12,7 +12,7 @@ class InputHook<T : InputEvent> internal constructor(
 ) {
     fun handle(event: T) {
         handlers.fastForEach {
-            if (event.shouldStop) return
+            if (event.isConsumed) return
 
             it.invoke(event)
         }

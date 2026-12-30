@@ -382,6 +382,46 @@ class InputManagerTest {
     }
 
     @Test
+    fun stoppingPropagationOnlyAffectsOtherDrawables() {
+        val front = Container()
+        front.size = Vector2(100f, 100f)
+        front.onPointerEvent += {
+            log += "first ${it.type}"
+            it.stopPropagation()
+        }
+        front.onPointerEvent += { log += "second ${it.type}" }
+        front.onPointerDown += { log += "specific ${it.type}" }
+        manager.children = listOf(Target("back"), front)
+
+        down(50f)
+        assertReceived("first Down", "second Down", "specific Down")
+
+        // the drawable behind doesn't take part in the press either
+        up(50f)
+        assertReceived("first Up", "second Up")
+    }
+
+    @Test
+    fun releasesCannotBeStopped() {
+        val front = Container()
+        front.size = Vector2(100f, 100f)
+        front.onPointerEvent += {
+            if (it.type == PointerEventType.Up) {
+                it.consume()
+                it.stopPropagation()
+                log += "front Up, consumed: ${it.isConsumed}"
+            }
+        }
+        front.onPointerUp += { log += "front specific Up" }
+        manager.children = listOf(Target("back"), front)
+
+        down(50f)
+        up(50f)
+
+        assertReceived("back Down", "front Up, consumed: false", "front specific Up", "back Up")
+    }
+
+    @Test
     fun clicksAreSentAfterEveryRelease() {
         val front = Target("front")
         front.onClick += { log += "front clicked" }

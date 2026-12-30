@@ -113,6 +113,26 @@ class PointerEventScopeTest {
     }
 
     @Test
+    fun stoppingPropagationStillReachesOtherBlocks() {
+        val back = target()
+        back.onPointerEvent += { log += "back ${it.type}" }
+        val front = target()
+        front.pointerInput {
+            while (true) awaitPointerEvent().stopPropagation()
+        }
+        front.pointerInput {
+            while (true) log += "second block ${awaitPointerEvent().type}"
+        }
+        manager.children = listOf(back, front)
+
+        down(50f)
+        move(60f)
+        up(60f)
+
+        assertLogged("second block Down", "second block Move", "second block Up")
+    }
+
+    @Test
     fun keptEventsStayRelativeToTheirDrawable() {
         val positions = mutableListOf<Vector2>()
         val front = target()

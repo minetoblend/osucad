@@ -42,8 +42,14 @@ data class PointerEvent(
 
     internal var target: Drawable? = null
 
-    override val shouldStop: Boolean
-        get() = type != Up && isConsumed
+    override fun consume() {
+        if (type == Up) return
+
+        super.consume()
+    }
+
+    override val shouldStopPropagation: Boolean
+        get() = type != Up && super.shouldStopPropagation
 
     /** In the space of the target's parent, the same space as [Drawable.position] */
     val position: Vector2
