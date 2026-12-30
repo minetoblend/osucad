@@ -13,12 +13,15 @@ import com.osucad.framework.math.Color4
 import com.osucad.framework.math.Color4.Companion.Orange
 import com.osucad.framework.math.Vector2
 import com.osucad.framework.math.degrees
+import com.osucad.framework.math.lerp
 import com.osucad.framework.timing.ms
+import kotlin.math.exp
 import kotlin.time.Duration.Companion.seconds
 
 class PlaygroundGame : Game() {
     lateinit var sprite: Sprite
     lateinit var sprite2: Sprite
+    lateinit var hoverBox: Box
 
     private val renderer by inject<Renderer>()
 
@@ -46,6 +49,12 @@ class PlaygroundGame : Game() {
             position = Vector2(100f)
         }
 
+        hoverBox = Box {
+            size = Vector2(200f)
+            requestsPositionalInput = true
+            origin = Center
+        }
+
         children = [
             Box {
                 size = Vector2(1000f, 1000f)
@@ -58,9 +67,10 @@ class PlaygroundGame : Game() {
                 color = Orange
                 blendMode = Add
                 children = [
-                    sprite2
+                    sprite2,
                 ]
             },
+            hoverBox,
         ]
 
         scheduler.addDelayed(1.seconds, repeat = true) {
@@ -73,8 +83,6 @@ class PlaygroundGame : Game() {
         scheduler.addDelayed(1.5.seconds, repeat = true) {
             sprite.visible = !sprite.visible
         }
-
-        position = Vector2(200f, 200f)
 
         sprite.onClick += { event ->
             event.consume()
@@ -104,5 +112,11 @@ class PlaygroundGame : Game() {
         super.update()
 
         sprite.rotation += (elapsed.value.toFloat() * 0.1f).degrees
+
+        hoverBox.scale = lerp(
+            if (hoverBox.isHovered) Vector2(1.1f) else Vector2(1f),
+            hoverBox.scale,
+            exp(-0.03 * elapsed.value).toFloat(),
+        )
     }
 }

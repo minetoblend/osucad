@@ -14,20 +14,10 @@ import com.osucad.framework.math.Vector2
 import js.numbers.Bitmask
 import js.numbers.contains
 import web.device.devicePixelRatio
-import web.dom.contextMenuEvent
-import web.dom.pointerCancelEvent
-import web.dom.pointerDownEvent
-import web.dom.pointerMoveEvent
-import web.dom.pointerUpEvent
+import web.dom.*
 import web.events.addHandler
 import web.html.HTMLCanvasElement
-import web.mouse.AUXILIARY
-import web.mouse.FIFTH
-import web.mouse.FOURTH
-import web.mouse.MouseButtons
-import web.mouse.NONE
-import web.mouse.PRIMARY
-import web.mouse.SECONDARY
+import web.mouse.*
 import web.pointer.mouse
 import web.pointer.pen
 import web.pointer.touch
@@ -78,6 +68,11 @@ class CanvasInputSource(
             }
 
             dispatchSyntheticPointerEvents(event)
+        }
+
+        canvas.pointerLeaveEvent.addHandler { event ->
+            onPointerEvent(event.toFrameworkEvent(Leave))
+            activePointers.remove(event.pointerId)
         }
 
         canvas.contextMenuEvent.addHandler { it.preventDefault() }
@@ -140,7 +135,7 @@ class CanvasInputSource(
     private val WebPointerEvent.screenSpacePosition
         get() = Vector2(
             offsetX.toFloat(),
-            offsetY.toFloat()
+            offsetY.toFloat(),
         ) * devicePixelRatio.toFloat()
 }
 

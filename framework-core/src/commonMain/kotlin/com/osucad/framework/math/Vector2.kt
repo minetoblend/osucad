@@ -70,3 +70,5 @@ data class Vector2(
 
 operator fun Float.times(v: Vector2) = Vector2(this * v.x, this * v.y)
 operator fun Int.times(v: Vector2) = Vector2(this * v.x, this * v.y)
+
+fun lerp(a: Vector2, b: Vector2, t: Float) = a + (b - a) * t

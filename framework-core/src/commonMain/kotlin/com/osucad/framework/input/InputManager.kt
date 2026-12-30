@@ -57,7 +57,10 @@ open class InputManager : Container() {
         val press = activePresses.entries.firstOrNull { it.key.pointerId == last.pointerId }?.value
 
         if (handleHoverEvents) {
-            val inputQueue = buildPositionalInputQueue(last.screenSpacePosition)
+            val inputQueue = when (last.type) {
+                Leave -> emptyList()
+                else -> buildPositionalInputQueue(last.screenSpacePosition)
+            }
 
             val event = last.copy(type = Hover, button = null)
 
@@ -97,6 +100,12 @@ open class InputManager : Container() {
 
     private fun dispatchEvent(event: PointerEvent) {
         val press = when (event.type) {
+            Leave -> {
+                if (event.pointerType == Mouse || event.pointerType == Pen)
+                    lastMouseEvent = event
+                return
+            }
+
             Down -> PointerPress(buildPositionalInputQueue(event.screenSpacePosition))
                 .also { activePresses[event.key()] = it }
 

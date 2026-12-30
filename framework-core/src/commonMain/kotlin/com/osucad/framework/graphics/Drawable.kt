@@ -455,6 +455,9 @@ abstract class Drawable : Disposable {
     internal fun handle(event: InputEvent) {
         when (event) {
             is PointerEvent -> {
+                if (event.type == Leave)
+                    return
+
                 onPointerEvent?.handle(event)
                 if (event.isConsumed)
                     return

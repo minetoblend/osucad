@@ -183,6 +183,33 @@ class HoverTest {
     }
 
     @Test
+    fun hoverEndsWhenThePointerLeaves() {
+        val drawable = target("a")
+        manager.add(drawable)
+        move(50f)
+        assertLogged("a Hover")
+
+        send(PointerEventType.Leave, 50f, pointerType = PointerType.Mouse)
+        manager.updateSubTree()
+        assertLogged("a HoverLost")
+        assertFalse(drawable.isHovered)
+
+        move(50f)
+        assertLogged("a Hover")
+    }
+
+    @Test
+    fun liftingAFingerDoesNotEndTheHoverOfTheMouse() {
+        manager.add(target("a"))
+        move(50f)
+        assertLogged("a Hover")
+
+        send(PointerEventType.Leave, 50f, pointerType = PointerType.Touch)
+
+        assertLogged()
+    }
+
+    @Test
     fun touchDoesNotHover() {
         manager.add(target("a"))
 

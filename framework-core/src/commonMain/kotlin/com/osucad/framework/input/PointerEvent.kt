@@ -13,6 +13,7 @@ enum class PointerEventType {
     Click,
     Hover,
     HoverLost,
+    Leave,
 }
 
 enum class PointerType {
