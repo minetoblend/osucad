@@ -33,7 +33,7 @@ class EffectScope(
         }
     }
 
-    inline fun <T> run(block: () -> T): T {
+    inline fun <T> run(crossinline block: () -> T): T {
         throwIfDisposed()
         val prevSub = setActiveSub(this)
         return try {
@@ -65,7 +65,7 @@ fun onScopeDispose(block: CleanupFn) {
     effectWithCleanup { block }
 }
 
-inline fun <T> untracked(block: () -> T): T {
+inline fun <T> untracked(crossinline block: () -> T): T {
     val sub = setActiveSub(null)
     return try {
         block()

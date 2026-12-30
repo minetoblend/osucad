@@ -15,6 +15,7 @@ import com.osucad.framework.reactivity.ReactiveFlags.Companion.Watching
 
 internal var cycle = 0
 internal var runDepth = 0
+@PublishedApi
 internal var batchDepth = 0
 internal var notifyIndex = 0
 
@@ -187,6 +188,7 @@ private fun isValidLink(checkLink: Link, sub: ReactiveNode): Boolean {
     return false
 }
 
+@PublishedApi
 internal fun flush() {
     try {
         while (notifyIndex < queued.size) {
@@ -303,5 +305,14 @@ internal fun disposeAllDepsInReverse(sub: ReactiveNode) {
         val prev = link.prevDep
         unlink(link, sub);
         link = prev;
+    }
+}
+
+inline fun <T> batch(crossinline block: () -> T): T {
+    batchDepth++
+    try {
+        return block()
+    } finally {
+        if (--batchDepth == 0) flush()
     }
 }
