@@ -8,16 +8,13 @@ import com.osucad.framework.graphics.Sprite
 import com.osucad.framework.graphics.rendering.Renderer
 import com.osucad.framework.graphics.rendering.textures.Texture
 import com.osucad.framework.graphics.rendering.textures.fromUrl
-import com.osucad.framework.input.awaitPointerDown
 import com.osucad.framework.input.detectDragGestures
-import com.osucad.framework.input.drag
 import com.osucad.framework.input.plus
 import com.osucad.framework.input.pointerInput
 import com.osucad.framework.math.Color4
 import com.osucad.framework.math.Color4.Companion.Orange
 import com.osucad.framework.math.Vector2
 import com.osucad.framework.math.degrees
-import web.timers.setInterval
 import kotlin.time.Duration.Companion.seconds
 
 class PlaygroundGame : Game() {
@@ -67,14 +64,14 @@ class PlaygroundGame : Game() {
             },
         ]
 
-        setInterval(1.seconds) {
+        scheduler.addDelayed(1.seconds, repeat = true) {
             sprite.texture = when (sprite.texture) {
                 texture1 -> texture2
                 else -> texture1
             }
         }
 
-        setInterval(1.5.seconds) {
+        scheduler.addDelayed(1.5.seconds, repeat = true) {
             sprite.visible = !sprite.visible
         }
 

@@ -4,11 +4,15 @@
 package com.osucad.framework.timing
 
 import kotlin.jvm.JvmInline
+import kotlin.time.Duration
 
 @JvmInline
 value class Milliseconds(val value: Double) {
     companion object {
         val Zero = Milliseconds(0.0)
+
+        val MinValue = Milliseconds(-Double.MAX_VALUE)
+        val MaxValue = Milliseconds(Double.MAX_VALUE)
     }
 
     operator fun plus(other: Milliseconds): Milliseconds = Milliseconds(value + other.value)
@@ -31,3 +35,5 @@ value class Milliseconds(val value: Double) {
 val Double.ms get() = Milliseconds(this)
 val Float.ms get() = Milliseconds(this.toDouble())
 val Int.ms get() = Milliseconds(this.toDouble())
+
+fun Duration.toMilliseconds(): Milliseconds = Milliseconds(toDouble(MILLISECONDS))

@@ -18,6 +18,7 @@ import com.osucad.framework.math.*
 import com.osucad.framework.math.Rectangle.Companion.transformRect
 import com.osucad.framework.timing.FrameBasedClock
 import com.osucad.framework.timing.Milliseconds
+import com.osucad.framework.timing.Scheduler
 import com.osucad.framework.utils.Disposable
 import com.osucad.framework.utils.throwIfDisposed
 import kotlinx.coroutines.CoroutineScope
@@ -51,14 +52,24 @@ abstract class Drawable : Disposable {
     open var clock: FrameBasedClock
         get() = _clock ?: error("Drawable has not been loaded yet")
         set(value) {
-            _clock = value
             _customClock = value
+            updateClock(value)
         }
+
+    private fun updateClock(clock: FrameBasedClock) {
+        _clock = _customClock ?: clock
+        _scheduler?.updateClock(_clock!!)
+    }
 
     var processCustomClock: Boolean = false
 
     val time: Milliseconds get() = clock.time
     val elapsed: Milliseconds get() = clock.elapsed
+
+    private var _scheduler: Scheduler? = null
+
+    val scheduler: Scheduler
+        get() = _scheduler ?: Scheduler(_clock).also { _scheduler = it }
 
     var loadState: LoadState = NotLoaded
         private set
@@ -103,7 +114,7 @@ abstract class Drawable : Disposable {
         throwIfDisposed()
 
         loadState = Loading
-        _clock = _customClock ?: clock
+        updateClock(clock)
         this.dependencies = dependencies
 
         coroutineScope {
@@ -161,6 +172,7 @@ abstract class Drawable : Disposable {
             loadComplete()
         }
 
+        _scheduler?.update()
         update()
         return true
     }
