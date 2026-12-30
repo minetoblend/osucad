@@ -16,15 +16,15 @@ import com.osucad.framework.input.InputManager
 import com.osucad.framework.input.PointerEvent
 import com.osucad.framework.math.*
 import com.osucad.framework.math.Rectangle.Companion.transformRect
+import com.osucad.framework.reactivity.EffectScope
+import com.osucad.framework.reactivity.EffectScopeInterceptor
 import com.osucad.framework.timing.FrameBasedClock
 import com.osucad.framework.timing.Milliseconds
 import com.osucad.framework.timing.Scheduler
 import com.osucad.framework.utils.Disposable
 import com.osucad.framework.utils.throwIfDisposed
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.*
+import kotlin.coroutines.ContinuationInterceptor
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.math.min
 import kotlin.reflect.typeOf
@@ -107,6 +107,11 @@ abstract class Drawable : Disposable {
 
     private var loadJob: Job? = null
 
+    private var _effectScope: EffectScope? = null
+
+    private val effectScope: EffectScope
+        get() = _effectScope ?: error("cannot use effectScope before load")
+
     internal suspend fun loadAsync(clock: FrameBasedClock, dependencies: DependencyContainer) {
         if (loadState > NotLoaded)
             return
@@ -116,11 +121,17 @@ abstract class Drawable : Disposable {
         loadState = Loading
         updateClock(clock)
         this.dependencies = dependencies
+        val scope = EffectScope(detached = true).also { _effectScope = it }
 
         coroutineScope {
-            loadJob = launch(start = UNDISPATCHED) {
-                load()
-                loadAsyncComplete()
+            val current = currentCoroutineContext()[ContinuationInterceptor]
+            val interceptor = current as? EffectScopeInterceptor ?: EffectScopeInterceptor(current)
+
+            scope.run {
+                loadJob = launch(context = interceptor + scope, start = UNDISPATCHED) {
+                    load()
+                    loadAsyncComplete()
+                }
             }
             loadJob?.join()
             loadJob = null
@@ -169,7 +180,9 @@ abstract class Drawable : Disposable {
 
         if (loadState == Ready) {
             loadState = Loaded
-            loadComplete()
+            effectScope.run {
+                loadComplete()
+            }
         }
 
         _scheduler?.update()
@@ -520,6 +533,7 @@ abstract class Drawable : Disposable {
 
         isDisposed = true
         loadJob?.cancel()
+        _effectScope?.dispose()
         doDispose()
         onDispose(this)
     }

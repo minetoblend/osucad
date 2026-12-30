@@ -8,15 +8,28 @@ package com.osucad.framework.reactivity
 
 import com.osucad.framework.utils.Disposable
 import com.osucad.framework.utils.throwIfDisposed
+import kotlin.coroutines.AbstractCoroutineContextElement
+import kotlin.coroutines.Continuation
+import kotlin.coroutines.ContinuationInterceptor
+import kotlin.coroutines.CoroutineContext
 
 fun effectScope(block: () -> Unit): EffectScope {
     return EffectScope().also { it.run(block) }
 }
 
-class EffectScope : ReactiveNode(flags = Mutable), Disposable {
+class EffectScope(
+    detached: Boolean = false
+) : ReactiveNode(flags = Mutable), Disposable, CoroutineContext.Element {
+    companion object Key : CoroutineContext.Key<EffectScope>
+
+    override val key: CoroutineContext.Key<*>
+        get() = Key
+
     init {
-        activeSub?.let { parent ->
-            link(this, parent, 0)
+        if (!detached) {
+            activeSub?.let { parent ->
+                link(this, parent, 0)
+            }
         }
     }
 
@@ -45,5 +58,24 @@ class EffectScope : ReactiveNode(flags = Mutable), Disposable {
         val sub = this.subs
         if (sub != null)
             unlink(sub)
+    }
+}
+
+internal class EffectScopeInterceptor(
+    private val delegate: ContinuationInterceptor?,
+) : AbstractCoroutineContextElement(ContinuationInterceptor), ContinuationInterceptor {
+    override fun <T> interceptContinuation(continuation: Continuation<T>): Continuation<T> {
+        val scoped = Continuation(continuation.context) { result ->
+            val scope = continuation.context[EffectScope]
+            if (scope == null || scope.isDisposed)
+                continuation.resumeWith(result)
+            else
+                scope.run { continuation.resumeWith(result) }
+        }
+        return delegate?.interceptContinuation(scoped) ?: scoped
+    }
+
+    override fun releaseInterceptedContinuation(continuation: Continuation<*>) {
+        delegate?.releaseInterceptedContinuation(continuation)
     }
 }
