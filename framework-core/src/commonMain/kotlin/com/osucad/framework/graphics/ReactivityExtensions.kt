@@ -3,6 +3,7 @@
 
 package com.osucad.framework.graphics
 
+import com.osucad.framework.input.PointerButton
 import com.osucad.framework.input.PointerEvent
 import com.osucad.framework.input.minus
 import com.osucad.framework.input.plus
@@ -30,6 +31,36 @@ fun Drawable.useHovered(): ReadonlyRef<Boolean> {
     }
 
     return hovered
+}
+
+fun Drawable.usePressed(button: PointerButton = Left): ReadonlyRef<Boolean> {
+    requestsPositionalInput = true
+
+    val pressedPointers = mutableSetOf<Int>()
+    val pressed = Ref(false)
+
+    val pressHandler = { e: PointerEvent ->
+        if (e.button == button) {
+            pressedPointers += e.pointerId
+            pressed.value = true
+        }
+    }
+    val releaseHandler = { e: PointerEvent ->
+        if (e.button == button) {
+            pressedPointers -= e.pointerId
+            pressed.value = pressedPointers.isNotEmpty()
+        }
+    }
+
+    onPointerDown += pressHandler
+    onPointerUp += releaseHandler
+
+    onScopeDispose {
+        onPointerDown -= pressHandler
+        onPointerUp -= releaseHandler
+    }
+
+    return pressed
 }
 
 context(drawable: Drawable)
