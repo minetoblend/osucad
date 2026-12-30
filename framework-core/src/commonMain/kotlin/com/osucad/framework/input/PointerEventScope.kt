@@ -6,6 +6,7 @@ package com.osucad.framework.input
 import com.osucad.framework.graphics.Drawable
 import com.osucad.framework.timing.Milliseconds
 import com.osucad.framework.timing.Scheduler
+import com.osucad.framework.timing.ms
 import com.osucad.framework.timing.toMilliseconds
 import kotlinx.coroutines.CancellationException
 import kotlin.coroutines.*
@@ -133,6 +134,32 @@ suspend fun PointerEventScope.awaitLongPress(
     button: PointerButton = Left,
     touchSlop: Float = 10f,
 ): PointerEvent = awaitLongPress(duration.toMilliseconds(), button, touchSlop)
+
+suspend fun PointerEventScope.awaitDoubleTap(
+    timeout: Milliseconds = 250.ms,
+    button: PointerButton = Left,
+    touchSlop: Float = 10f,
+): PointerEvent {
+    var first = awaitPointerDown(button)
+    while (true) {
+        val second = withTimeoutOrNull(timeout) {
+            awaitPointerUp(button)
+            awaitPointerDown(button)
+        }
+
+        first = when {
+            second == null -> awaitPointerDown(button)
+            second.screenSpacePosition distanceTo first.screenSpacePosition < touchSlop -> return second
+            else -> second
+        }
+    }
+}
+
+suspend fun PointerEventScope.awaitDoubleTap(
+    timeout: Duration,
+    button: PointerButton = Left,
+    touchSlop: Float = 10f,
+): PointerEvent = awaitDoubleTap(timeout.toMilliseconds(), button, touchSlop)
 
 suspend fun PointerEventScope.awaitTouchSlop(down: PointerEvent, threshold: Float): PointerEvent? =
     awaitPointerEvent { (val type, val button, val screenSpacePosition, val pointerId) ->

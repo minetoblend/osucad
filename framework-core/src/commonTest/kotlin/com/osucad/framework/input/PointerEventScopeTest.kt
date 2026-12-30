@@ -564,6 +564,115 @@ class PointerEventScopeTest {
         assertLogged("dragged")
     }
 
+    /** Adds a drawable that logs double taps with at most 250ms and 10px in between. */
+    private fun addDoubleTappable() {
+        val drawable = target()
+        drawable.pointerInput {
+            while (true) {
+                val down = awaitDoubleTap(timeout = 250.ms, touchSlop = 10f)
+                log += "double tap at ${down.screenSpacePosition.x.toInt()}"
+            }
+        }
+        manager.add(drawable)
+    }
+
+    private fun tap(x: Float, button: PointerButton = PointerButton.Left) {
+        down(x, button = button)
+        up(x, button = button)
+    }
+
+    @Test
+    fun doubleTapsAreDetectedOnTheSecondPress() {
+        addDoubleTappable()
+
+        tap(50f)
+        updateAt(249)
+        assertLogged()
+
+        down(55f)
+        assertLogged("double tap at 55")
+        up(55f)
+        assertLogged()
+    }
+
+    @Test
+    fun slowTapsAreNotADoubleTap() {
+        addDoubleTappable()
+
+        tap(50f)
+        updateAt(250)
+        tap(50f)
+        assertLogged()
+
+        // the late tap counts as the first one of the next double tap
+        updateAt(400)
+        tap(50f)
+        assertLogged("double tap at 50")
+    }
+
+    @Test
+    fun tapsTooFarApartStartANewDoubleTap() {
+        addDoubleTappable()
+
+        tap(50f)
+        tap(200f)
+        assertLogged()
+
+        tap(200f)
+        assertLogged("double tap at 200")
+    }
+
+    @Test
+    fun everyTapBelongsToOnlyOneDoubleTap() {
+        addDoubleTappable()
+
+        repeat(3) { tap(50f) }
+        assertLogged("double tap at 50")
+
+        tap(50f)
+        assertLogged("double tap at 50")
+    }
+
+    @Test
+    fun doubleTapsNeedTheSameButton() {
+        addDoubleTappable()
+
+        tap(50f)
+        tap(50f, button = PointerButton.Right)
+        assertLogged()
+
+        tap(50f)
+        assertLogged("double tap at 50")
+    }
+
+    @Test
+    fun twoPointersAtOnceAreNotADoubleTap() {
+        addDoubleTappable()
+
+        down(50f, pointerId = 1)
+        down(55f, pointerId = 2)
+        up(55f, pointerId = 2)
+        up(50f, pointerId = 1)
+
+        assertLogged()
+    }
+
+    @Test
+    fun doubleTapsCanTurnIntoADrag() {
+        val drawable = target()
+        drawable.pointerInput {
+            while (true) drag(awaitDoubleTap()) { drawable.position += it.delta }
+        }
+        manager.add(drawable)
+
+        tap(50f)
+        down(50f)
+        move(70f)
+        up(70f)
+
+        assertAlmostEquals(Vector2(20f, 0f), drawable.position)
+    }
+
     @Test
     fun disposingCancelsTheBlock() {
         val drawable = target()
