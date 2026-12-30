@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Marvin Schürz
 
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
@@ -9,6 +10,12 @@ plugins {
 
 group = "com.osucad"
 version = "0.1-SNAPSHOT"
+
+val localProperties = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.isFile)
+        file.inputStream().use { load(it) }
+}
 
 kotlin {
     jvmToolchain(25)
@@ -25,7 +32,15 @@ kotlin {
 
     @OptIn(ExperimentalWasmDsl::class)
     wasmJs {
-        browser()
+        browser {
+            testTask {
+                // karma uses chrome by default, set firefox.bin in local.properties to use firefox instead
+                localProperties.getProperty("firefox.bin")?.let {
+                    environment("FIREFOX_BIN", it)
+                    useKarma { useFirefoxHeadless() }
+                }
+            }
+        }
         compilerOptions.optIn.add("kotlin.js.ExperimentalWasmJsInterop")
     }
 
