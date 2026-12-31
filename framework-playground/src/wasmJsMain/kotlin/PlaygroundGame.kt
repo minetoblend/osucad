@@ -2,17 +2,13 @@
 // SPDX-FileCopyrightText: 2026 Marvin Schürz
 
 import com.osucad.framework.Game
-import com.osucad.framework.graphics.Box
-import com.osucad.framework.graphics.Container
-import com.osucad.framework.graphics.Insets
-import com.osucad.framework.graphics.Row
-import com.osucad.framework.graphics.layout.LayoutSize
-import com.osucad.framework.graphics.Sprite
+import com.osucad.framework.graphics.*
+import com.osucad.framework.graphics.layout.Arrangement
 import com.osucad.framework.graphics.layout.Dimension
+import com.osucad.framework.graphics.layout.LayoutSize
 import com.osucad.framework.graphics.rendering.Renderer
 import com.osucad.framework.graphics.rendering.textures.Texture
 import com.osucad.framework.graphics.rendering.textures.fromUrl
-import com.osucad.framework.graphics.useHovered
 import com.osucad.framework.input.*
 import com.osucad.framework.math.Color4
 import com.osucad.framework.math.Color4.Companion.Orange
@@ -72,7 +68,8 @@ class PlaygroundGame : Game() {
         }
 
         hoverBoxRow = Row {
-            spacing = 50f
+            width = Fill
+            horizontalArrangement = Arrangement.spacedBy(50f, Middle)
 
             children = [
                 hoverBox,
@@ -143,7 +140,7 @@ class PlaygroundGame : Game() {
         }
 
         hoverBox.onClick += {
-            hoverBoxRow.spacing = 10f + Random.nextFloat() * 100f
+            hoverBoxRow.horizontalArrangement = Arrangement.spacedBy(10f + Random.nextFloat() * 100f, Middle)
         }
     }
 

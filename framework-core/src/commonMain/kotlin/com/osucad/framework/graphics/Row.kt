@@ -3,6 +3,7 @@
 
 package com.osucad.framework.graphics
 
+import com.osucad.framework.graphics.layout.Arrangement
 import com.osucad.framework.graphics.layout.Dimension.Fill
 import com.osucad.framework.graphics.layout.Constraints
 import com.osucad.framework.math.Vector2
@@ -60,10 +61,18 @@ private fun measureChildren(
 
 private fun placeChildren(
     children: List<Drawable>,
-    spacing: Float,
+    arrangement: Arrangement,
+    available: Float,
     direction: Direction,
 ) {
-    var position = 0f
+    var free = available - arrangement.spacing * (children.size - 1)
+    for (node in children)
+        free -= node.layoutSize[direction]
+
+    free = free.coerceAtLeast(0f)
+    val gap = arrangement.spacing + arrangement.gap(free, children.size)
+
+    var position = arrangement.leading(free, children.size)
     for (node in children) {
         node.place(
             when (direction) {
@@ -71,23 +80,32 @@ private fun placeChildren(
                 Vertical -> Vector2(0f, position)
             },
         )
-        position += node.layoutSize[direction] + spacing
+
+        position += node.layoutSize[direction] + gap
     }
 }
 
 open class Row : Container() {
-    var spacing: Float = 0f
+    var horizontalArrangement: Arrangement = Start
         set(value) {
             if (field == value) return
             field = value
             requestLayout()
         }
 
-    override fun measureContent(constraints: Constraints): Vector2 {
-        return measureChildren(children, constraints, spacing, Horizontal)
-    }
+    override fun measureContent(constraints: Constraints): Vector2 = measureChildren(
+        children = children,
+        constraints = constraints,
+        spacing = horizontalArrangement.spacing,
+        direction = Horizontal
+    )
 
-    override fun placeChildren() = placeChildren(children, spacing, Horizontal)
+    override fun placeChildren() = placeChildren(
+        children = children,
+        arrangement = horizontalArrangement,
+        available = measuredSize[Horizontal],
+        direction = Horizontal
+    )
 
     companion object {
         inline operator fun invoke(block: Row.() -> Unit) = Row().apply(block)
@@ -95,18 +113,26 @@ open class Row : Container() {
 }
 
 open class Column : Container() {
-    var spacing: Float = 0f
+    var verticalArrangement: Arrangement = Start
         set(value) {
             if (field == value) return
             field = value
             requestLayout()
         }
 
-    override fun measureContent(constraints: Constraints): Vector2 {
-        return measureChildren(children, constraints, spacing, Vertical)
-    }
+    override fun measureContent(constraints: Constraints): Vector2 = measureChildren(
+        children = children,
+        constraints = constraints,
+        spacing = verticalArrangement.spacing,
+        direction = Vertical
+    )
 
-    override fun placeChildren() = placeChildren(children, spacing, Vertical)
+    override fun placeChildren() = placeChildren(
+        children = children,
+        arrangement = verticalArrangement,
+        available = measuredSize[Vertical],
+        direction = Vertical
+    )
 
     companion object {
         inline operator fun invoke(block: Column.() -> Unit) = Column().apply(block)

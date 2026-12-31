@@ -364,9 +364,9 @@ class LayoutTest {
     }
 
     @Test
-    fun spacingIsAddedBetweenChildren() {
+    fun spacingIsReservedBeforeFilling() {
         val row = Row {
-            spacing = 10f
+            horizontalArrangement = Arrangement.spacedBy(10f)
             children = [node(50f, 20f), node(Fill, Fixed(20f)), node(50f, 20f)]
         }
 
@@ -374,6 +374,94 @@ class LayoutTest {
 
         assertEquals([50f, 180f, 50f], row.children.map { it.measuredSize.x })
         assertEquals([0f, 60f, 250f], row.children.map { it.layoutPosition!!.x })
+    }
+
+    @Test
+    fun wrappingRowIncludesTheSpacing() {
+        val row = Row {
+            horizontalArrangement = Arrangement.spacedBy(10f)
+            children = [node(60f, 20f), node(60f, 20f), node(60f, 20f)]
+        }
+
+        row.measure(Constraints(maxWidth = 300f, maxHeight = 200f))
+
+        assertEquals(200f, row.measuredSize.x)
+    }
+
+    /** The x positions of children with the given widths, in a 300 wide row. */
+    private fun arrangedPositions(arrangement: Arrangement, vararg widths: Float): List<Float> {
+        val row = Row {
+            width = Fixed(300f)
+            this.horizontalArrangement = arrangement
+            children = widths.map { node(it, 20f) }
+        }
+        row.measure(Constraints(maxWidth = 300f, maxHeight = 200f))
+        return row.children.map { it.layoutPosition!!.x }
+    }
+
+    @Test
+    fun arrangementsDistributeTheFreeSpace() {
+        assertEquals([0f, 60f, 120f], arrangedPositions(Arrangement.Start, 60f, 60f, 60f))
+        assertEquals([60f, 120f, 180f], arrangedPositions(Arrangement.Center, 60f, 60f, 60f))
+        assertEquals([120f, 180f, 240f], arrangedPositions(Arrangement.End, 60f, 60f, 60f))
+        assertEquals([0f, 120f, 240f], arrangedPositions(Arrangement.SpaceBetween, 60f, 60f, 60f))
+        assertEquals([30f, 120f, 210f], arrangedPositions(Arrangement.SpaceEvenly, 60f, 60f, 60f))
+        assertEquals([20f, 120f, 220f], arrangedPositions(Arrangement.SpaceAround, 60f, 60f, 60f))
+    }
+
+    @Test
+    fun arrangementsWithASingleChild() {
+        assertEquals([0f], arrangedPositions(Arrangement.SpaceBetween, 60f))
+        assertEquals([120f], arrangedPositions(Arrangement.SpaceEvenly, 60f))
+        assertEquals([120f], arrangedPositions(Arrangement.SpaceAround, 60f))
+    }
+
+    @Test
+    fun spacedChildrenAreAlignedAsAGroup() {
+        fun positions(alignment: Alignment) =
+            arrangedPositions(Arrangement.spacedBy(10f, alignment), 60f, 60f, 60f)
+
+        assertEquals([0f, 70f, 140f], positions(Alignment.Start))
+        assertEquals([50f, 120f, 190f], positions(Alignment.Middle))
+        assertEquals([100f, 170f, 240f], positions(Alignment.End))
+    }
+
+    @Test
+    fun overflowingChildrenBeginAtTheStart() {
+        assertEquals([0f, 200f], arrangedPositions(Arrangement.Center, 200f, 200f))
+        assertEquals([0f, 200f], arrangedPositions(Arrangement.End, 200f, 200f))
+        assertEquals([0f, 200f], arrangedPositions(Arrangement.SpaceBetween, 200f, 200f))
+    }
+
+    @Test
+    fun arrangementIgnoresTheOwnMargin() {
+        val child = node(60f, 20f)
+        val row = Row {
+            width = Fill
+            margin = Insets.of(10f)
+            horizontalArrangement = Arrangement.End
+            children = [child]
+        }
+
+        row.measure(Constraints(maxWidth = 300f, maxHeight = 200f))
+
+        assertEquals(280f, row.measuredSize.x)
+        assertEquals(220f, child.layoutPosition!!.x)
+    }
+
+    @Test
+    fun changingTheArrangementOfAColumn() {
+        val column = Column {
+            height = Fixed(300f)
+            children = [node(20f, 60f), node(20f, 60f)]
+        }
+        column.measure(Constraints(maxWidth = 200f, maxHeight = 300f))
+        assertEquals([0f, 60f], column.children.map { it.layoutPosition!!.y })
+
+        column.verticalArrangement = Arrangement.SpaceBetween
+        column.updateLayout()
+
+        assertEquals([0f, 240f], column.children.map { it.layoutPosition!!.y })
     }
 
     @Test
