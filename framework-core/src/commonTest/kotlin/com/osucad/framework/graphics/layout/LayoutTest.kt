@@ -464,6 +464,41 @@ class LayoutTest {
         assertEquals([0f, 240f], column.children.map { it.layoutPosition!!.y })
     }
 
+    /** The widths that children with the given widths end up with, in a 300 wide row. */
+    private fun measuredWidths(vararg widths: Dimension): List<Float> {
+        val row = Row { children = widths.map { node(it, Fixed(20f)) } }
+        row.measure(Constraints(maxWidth = 300f, maxHeight = 200f))
+        return row.children.map { it.measuredSize.x }
+    }
+
+    @Test
+    fun fillWeightsDivideTheRemainingSpace() {
+        assertEquals([75f, 225f], measuredWidths(Dimension.Fill(1f), Dimension.Fill(3f)))
+        assertEquals([50f, 100f, 150f], measuredWidths(Dimension.Fill(1f), Fixed(100f), Dimension.Fill(3f)))
+        assertEquals([100f, 200f], measuredWidths(Dimension.Fill, Dimension.Fill(2f)))
+    }
+
+    @Test
+    fun zeroFillWeights() {
+        assertEquals([0f, 300f], measuredWidths(Dimension.Fill(0f), Dimension.Fill(1f)))
+        assertEquals([150f, 150f], measuredWidths(Dimension.Fill(0f), Dimension.Fill(0f)))
+    }
+
+    @Test
+    fun changingAFillWeightInAColumn() {
+        val first = node(Fixed(20f), Dimension.Fill)
+        val second = node(Fixed(20f), Dimension.Fill)
+        val column = Column { children = [first, second] }
+        column.measure(Constraints(maxWidth = 200f, maxHeight = 300f))
+        assertEquals([150f, 150f], column.children.map { it.measuredSize.y })
+
+        first.height = Dimension.Fill(2f)
+        column.updateLayout()
+
+        assertEquals([200f, 100f], column.children.map { it.measuredSize.y })
+        assertEquals([0f, 200f], column.children.map { it.layoutPosition!!.y })
+    }
+
     @Test
     fun rowAlignsItsChildrenVertically() {
         fun positions(alignment: Alignment): List<Vector2> {

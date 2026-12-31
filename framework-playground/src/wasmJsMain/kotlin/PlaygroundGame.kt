@@ -93,7 +93,31 @@ class PlaygroundGame : Game() {
                     sprite2,
                 ]
             },
-            hoverBoxRow
+            hoverBoxRow,
+            Row {
+                size = Fill
+                horizontalArrangement = End
+                children = [
+                    Column {
+                        size = LayoutSize.Fixed(100f, 300f)
+                        verticalArrangement = Arrangement.spacedBy(10f)
+                        margin = Insets.of(50f)
+                        children = [
+                            Box {
+                                width = Fill
+                                height = Dimension.Fill(2f)
+                            },
+                            Box {
+                                size = Fill
+                            },
+                            Box {
+                                width = Fill
+                                height = Dimension.Fill(0.5f)
+                            },
+                        ]
+                    },
+                ]
+            }
         ]
 
         scheduler.addDelayed(1.seconds, repeat = true) {

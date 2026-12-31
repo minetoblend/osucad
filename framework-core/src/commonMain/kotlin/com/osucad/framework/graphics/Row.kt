@@ -26,10 +26,13 @@ private fun measureChildren(
 
     val childConstraints = constraints.loosen()
     var filledCount = 0
+    var totalFillWeight = 0f
 
     for (node in children) {
-        if (node.size(direction) == Fill) {
+        val size = node.size(direction)
+        if (size is Fill) {
             filledCount++
+            totalFillWeight += size.weight
             continue
         }
 
@@ -39,14 +42,18 @@ private fun measureChildren(
     }
 
     val remaining = (constraints.max(direction) - alongAxis).coerceAtLeast(0f)
-    val fillConstraints = when (direction) {
-        Horizontal -> childConstraints.copy(maxWidth = remaining / filledCount)
-        Vertical -> childConstraints.copy(maxHeight = remaining / filledCount)
-    }
 
     for (node in children) {
-        if (node.size(direction) != Fill)
+        val size = node.size(direction)
+        if (size !is Fill)
             continue
+
+        val share = when {
+            remaining.isInfinite() -> remaining
+            totalFillWeight == 0f -> remaining / filledCount
+            else -> remaining * size.weight / totalFillWeight
+        }
+        val fillConstraints = childConstraints.withMax(direction, share)
 
         val childSize = node.measure(fillConstraints)
         alongAxis += childSize[direction]

@@ -43,6 +43,11 @@ data class Constraints(
         maxHeight = (maxHeight - size.y).coerceAtLeast(0f),
     )
 
+    fun withMax(direction: Direction, value: Float) = when (direction) {
+        Horizontal -> copy(maxWidth = value)
+        Vertical -> copy(maxHeight = value)
+    }
+
     companion object {
         fun exact(size: Vector2): Constraints = Constraints(
             minWidth = size.x,

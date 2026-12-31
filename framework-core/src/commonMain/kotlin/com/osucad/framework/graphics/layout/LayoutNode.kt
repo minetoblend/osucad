@@ -9,13 +9,22 @@ import com.osucad.framework.graphics.Insets.Companion.Zero
 import com.osucad.framework.math.Vector2
 
 sealed interface Dimension {
-    data class Fixed(val value: Float) : Dimension
-    data object Fill : Dimension
-    data object Wrap : Dimension
-
     fun fixedValueOr(default: Float): Float = when(this) {
         is Fixed -> value
         else -> default
+    }
+
+
+    data class Fixed(val value: Float) : Dimension
+    data class Fill(val weight: Float) : Dimension {
+        init {
+            require(weight >= 0f) { "weight must be non-negative" }
+        }
+    }
+    data object Wrap : Dimension
+
+    companion object {
+        val Fill = Fill(1f)
     }
 }
 
@@ -115,25 +124,25 @@ abstract class LayoutNode {
 
             val minWidth = when (val layoutWidth = width) {
                 is Fixed -> layoutWidth.value
-                Fill -> if (reducedConstraints.maxWidth.isInfinite()) reducedConstraints.minWidth else reducedConstraints.maxWidth
+                is Fill -> if (reducedConstraints.maxWidth.isInfinite()) reducedConstraints.minWidth else reducedConstraints.maxWidth
                 Wrap -> reducedConstraints.minWidth
             }
 
             val maxWidth = when (val layoutWidth = width) {
                 is Fixed -> layoutWidth.value
-                Fill, Wrap -> reducedConstraints.maxWidth
+                is Fill, Wrap -> reducedConstraints.maxWidth
             }
 
 
             val minHeight = when (val layoutHeight = height) {
                 is Fixed -> layoutHeight.value
-                Fill -> if (reducedConstraints.maxHeight.isInfinite()) reducedConstraints.minHeight else reducedConstraints.maxHeight
+                is Fill -> if (reducedConstraints.maxHeight.isInfinite()) reducedConstraints.minHeight else reducedConstraints.maxHeight
                 Wrap -> reducedConstraints.minHeight
             }
 
             val maxHeight = when (val layoutHeight = height) {
                 is Fixed -> layoutHeight.value
-                Fill, Wrap -> reducedConstraints.maxHeight
+                is Fill, Wrap -> reducedConstraints.maxHeight
             }
 
             contentConstraints = Constraints(
