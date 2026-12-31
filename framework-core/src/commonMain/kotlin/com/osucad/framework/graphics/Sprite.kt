@@ -3,8 +3,10 @@
 
 package com.osucad.framework.graphics
 
+import com.osucad.framework.graphics.layout.Constraints
 import com.osucad.framework.graphics.rendering.pipes.SpritePipe
 import com.osucad.framework.graphics.rendering.textures.Texture
+import com.osucad.framework.math.Vector2
 
 open class Sprite : Drawable() {
     override val renderPipe get() = SpritePipe
@@ -15,11 +17,12 @@ open class Sprite : Drawable() {
                 return
 
             field = value
-            if (size == Zero)
-                size = value.displaySize
-
             invalidate(RenderPipe)
+            if (width == Wrap || height == Wrap)
+                requestLayout()
         }
+
+    override fun measureContent(constraints: Constraints): Vector2 = constraints.constrain(texture.displaySize)
 
     companion object {
         inline operator fun invoke(block: (@DrawableDsl Sprite).() -> Unit): Sprite = Sprite().apply(block)

@@ -9,6 +9,8 @@ data class Rectangle(
     val width: Float,
     val height: Float,
 ) {
+    constructor(position: Vector2, size: Vector2) : this(position.x, position.y, size.x, size.y)
+
     operator fun times(f: Float): Rectangle = Rectangle(x * f, y * f, width * f, height * f)
     operator fun times(v: Vector2I): Rectangle = Rectangle(x * v.x, y * v.y, width * v.x, height * v.y)
     operator fun times(v: Vector2): Rectangle = Rectangle(x * v.x, y * v.y, width * v.x, height * v.y)

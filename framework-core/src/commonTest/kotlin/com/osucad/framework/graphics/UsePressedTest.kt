@@ -4,6 +4,7 @@
 package com.osucad.framework.graphics
 
 import com.osucad.framework.di.MutableDependencyContainer
+import com.osucad.framework.graphics.layout.LayoutSize
 import com.osucad.framework.input.InputManager
 import com.osucad.framework.input.PointerButton
 import com.osucad.framework.input.PointerEvent
@@ -28,7 +29,7 @@ class UsePressedTest {
     }
 
     /** A 100x100 drawable at the top left. */
-    private val target = manager.add(Container().apply { size = Vector2(100f, 100f) })
+    private val target = manager.add(Container().apply { size = LayoutSize.Fixed(100f, 100f) })
 
     private fun logPressed(button: PointerButton = PointerButton.Left) = effectScope {
         val pressed by target.usePressed(button)

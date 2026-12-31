@@ -3,6 +3,7 @@
 
 package com.osucad.framework.graphics
 
+import com.osucad.framework.graphics.layout.LayoutSize
 import com.osucad.framework.math.Color4
 import com.osucad.framework.math.Matrix
 import com.osucad.framework.math.Vector2
@@ -17,7 +18,7 @@ private val Matrix.topLeft get() = transformPoint(0f, 0f)
 class DrawableInvalidationTest {
     @Test
     fun ownTransformProperties() {
-        val drawable = Container { size = Vector2(10f, 10f) }
+        val drawable = Container { size = LayoutSize.Fixed(10f, 10f) }
         fun corner() = drawable.groupSpaceDrawQuad.bottomRight
         assertAlmostEquals(Vector2(10f, 10f), corner())
 
@@ -37,13 +38,13 @@ class DrawableInvalidationTest {
     @Test
     fun sizeUpdatesQuadsAndOrigin() {
         val drawable = Container {
-            size = Vector2(10f, 10f)
+            size = LayoutSize.Fixed(10f, 10f)
             origin = Vector2(0.5f, 0.5f)
         }
         assertAlmostEquals(Vector2(-5f, -5f), drawable.groupSpaceDrawQuad.topLeft)
         assertAlmostEquals(Vector2(-5f, -5f), drawable.screenSpaceDrawQuad.topLeft)
 
-        drawable.size = Vector2(20f, 40f)
+        drawable.size = LayoutSize.Fixed(20f, 40f)
 
         assertAlmostEquals(Vector2(-10f, -20f), drawable.groupSpaceDrawQuad.topLeft)
         assertAlmostEquals(Vector2(10f, 20f), drawable.groupSpaceDrawQuad.bottomRight)
@@ -98,13 +99,13 @@ class DrawableInvalidationTest {
     fun resizingAParentWithOriginMovesItsChildren() {
         val child = Container()
         val parent = Container {
-            size = Vector2(10f, 10f)
+            size = LayoutSize.Fixed(10f, 10f)
             origin = Vector2(1f, 1f)
         }
         parent.add(child)
         assertAlmostEquals(Vector2(-10f, -10f), child.globalTransform.topLeft)
 
-        parent.size = Vector2(50f, 50f)
+        parent.size = LayoutSize.Fixed(50f, 50f)
 
         assertAlmostEquals(Vector2(-50f, -50f), child.globalTransform.topLeft)
     }

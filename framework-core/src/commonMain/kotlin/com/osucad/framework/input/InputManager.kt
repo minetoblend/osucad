@@ -9,6 +9,10 @@ import com.osucad.framework.math.Vector2
 import com.osucad.framework.utils.fastForEach
 
 open class InputManager : Container() {
+    init {
+        size = Fill
+    }
+
     private val eventQueue = ArrayDeque<PointerEvent>()
 
     private val activePresses = LinkedHashMap<PointerKey, PointerPress>()

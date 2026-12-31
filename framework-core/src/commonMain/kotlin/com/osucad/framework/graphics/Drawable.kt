@@ -9,6 +9,8 @@ import com.osucad.framework.di.dependencyKeyOf
 import com.osucad.framework.di.find
 import com.osucad.framework.events.Event
 import com.osucad.framework.events.EventSource
+import com.osucad.framework.graphics.layout.LayoutNode
+import com.osucad.framework.graphics.layout.LayoutSize
 import com.osucad.framework.graphics.rendering.RenderGroup
 import com.osucad.framework.graphics.rendering.pipes.RenderPipeKey
 import com.osucad.framework.input.InputEvent
@@ -32,7 +34,7 @@ import kotlin.reflect.typeOf
 
 private val sharedMatrix = Matrix()
 
-abstract class Drawable : Disposable {
+abstract class Drawable : LayoutNode(), Disposable {
     internal open var renderGroup: RenderGroup? = null
         set(value) {
             field = value
@@ -40,11 +42,13 @@ abstract class Drawable : Disposable {
             value?.onChildUpdate(this)
         }
 
-    var parent: Container? = null
-        internal set(value) {
+    internal var _parent: Container? = null
+        set(value) {
             field = value
             invalidate(Parent)
         }
+
+    public override val parent: Container? get() = _parent
 
     private var _clock: FrameBasedClock? = null
 
@@ -227,24 +231,12 @@ abstract class Drawable : Disposable {
             position = position.copy(y = value)
         }
 
-    var size: Vector2 = Vector2.Zero
-        set(value) {
-            if (field == value) return
 
-            field = value
-            invalidate(DrawSize)
-        }
-
-    var width
-        get() = size.x
+    var size: LayoutSize
+        get() = LayoutSize(width, height)
         set(value) {
-            size = size.copy(x = value)
-        }
-
-    var height
-        get() = size.y
-        set(value) {
-            size = size.copy(y = value)
+            width = value.width
+            height = value.height
         }
 
     var rotation: Angle = Zero
@@ -279,7 +271,7 @@ abstract class Drawable : Disposable {
         }
 
     val originPosition: Vector2
-        get() = origin * size
+        get() = origin * drawSize
 
     var color: Color4 = White
         set(value) {
@@ -325,6 +317,14 @@ abstract class Drawable : Disposable {
             renderGroup?.onStructureChanged()
         }
 
+    override fun onDrawSizeChanged() {
+        invalidate(DrawSize)
+    }
+
+    override fun onLayoutPositionChanged() {
+        invalidate(Transform)
+    }
+
     val globallyVisible: Boolean
         get() {
             var current: Drawable? = this
@@ -337,9 +337,17 @@ abstract class Drawable : Disposable {
             return true
         }
 
+    val drawPosition: Vector2
+        get() = when (val layoutPos = layoutPosition) {
+            null -> position
+            else -> position + layoutPos + originPosition
+        }
+
+    @Suppress("DestructuringDeclaration")
     private val localTransform: Matrix
         get() {
             val origin = originPosition
+            val position = drawPosition
 
             return sharedMatrix.setTransform(
                 x = position.x,
@@ -386,12 +394,12 @@ abstract class Drawable : Disposable {
 
     val screenSpaceDrawQuad
         get() = screenSpaceDrawQuadBacking.compute {
-            globalTransform.transformRect(Rectangle(0f, 0f, width, height))
+            globalTransform.transformRect(Rectangle(Zero, drawSize))
         }
 
     val groupSpaceDrawQuad
         get() = groupSpaceDrawQuadBacking.compute {
-            groupTransform.transformRect(Rectangle(0f, 0f, width, height))
+            groupTransform.transformRect(Rectangle(Zero, drawSize))
         }
 
     private val globalColorAlphaBacking = addLayout(LayoutValue<Color4>(Invalidation.Color + Invalidation.Parent))
@@ -414,7 +422,7 @@ abstract class Drawable : Disposable {
         }
 
     open operator fun contains(screenSpacePosition: Vector2): Boolean =
-        toLocalSpace(screenSpacePosition) in Rectangle(0f, 0f, width, height)
+        toLocalSpace(screenSpacePosition) in Rectangle(Zero, drawSize)
 
     var requestsPositionalInputSubtree: Boolean = false
         internal set(value) {

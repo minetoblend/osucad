@@ -5,6 +5,7 @@ package com.osucad.framework.platform
 
 import com.osucad.framework.Game
 import com.osucad.framework.di.MutableDependencyContainer
+import com.osucad.framework.graphics.layout.Constraints
 import com.osucad.framework.graphics.FrameDispatcher
 import com.osucad.framework.graphics.rendering.Renderer
 import com.osucad.framework.graphics.webgl.GlRenderer
@@ -32,16 +33,19 @@ class WebHost(
         val clock = FramedClock(StopwatchClock(start = true))
         val renderGroup = game.makeRenderGroup()
 
-        game.size = surface.size.toVector2()
-        surface.onResize += {
-            game.size = it.size.toVector2()
-        }
-
         val inputSource = CanvasInputSource(canvas)
 
         val root = RootInputManager(inputSource).apply {
             children = [game]
         }
+
+        fun resizeRoot() {
+            val [width, height] = surface.size.toVector2()
+            root.measure(Constraints(maxWidth = width, maxHeight = height))
+        }
+
+        resizeRoot()
+        surface.onResize += { resizeRoot() }
 
         val frameDispatcher = FrameDispatcher()
 
@@ -61,6 +65,7 @@ class WebHost(
 
             frameDispatcher.update()
             root.updateSubTree()
+            root.updateLayout()
 
             renderer.beginFrame()
             renderer.render(renderGroup)

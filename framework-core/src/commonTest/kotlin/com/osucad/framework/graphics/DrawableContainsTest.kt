@@ -3,6 +3,7 @@
 
 package com.osucad.framework.graphics
 
+import com.osucad.framework.graphics.layout.LayoutSize
 import com.osucad.framework.math.Vector2
 import com.osucad.framework.math.assertAlmostEquals
 import com.osucad.framework.math.degrees
@@ -15,7 +16,7 @@ class DrawableContainsTest {
     fun positionAndSize() {
         val drawable = Container {
             position = Vector2(100f, 50f)
-            size = Vector2(20f, 10f)
+            size = LayoutSize.Fixed(20f, 10f)
         }
 
         assertTrue(Vector2(110f, 55f) in drawable)
@@ -27,7 +28,7 @@ class DrawableContainsTest {
 
     @Test
     fun edgesAreInside() {
-        val drawable = Container { size = Vector2(20f, 10f) }
+        val drawable = Container { size = LayoutSize.Fixed(20f, 10f) }
 
         assertTrue(Vector2(0f, 0f) in drawable)
         assertTrue(Vector2(20f, 10f) in drawable)
@@ -37,7 +38,7 @@ class DrawableContainsTest {
     fun scaleAndOrigin() {
         val drawable = Container {
             position = Vector2(100f, 100f)
-            size = Vector2(20f, 20f)
+            size = LayoutSize.Fixed(20f, 20f)
             scale = Vector2(2f, 1f)
             origin = Vector2.Center
         }
@@ -52,7 +53,7 @@ class DrawableContainsTest {
     @Test
     fun negativeScale() {
         val drawable = Container {
-            size = Vector2(20f, 10f)
+            size = LayoutSize.Fixed(20f, 10f)
             scale = Vector2(-1f, 1f)
         }
 
@@ -63,7 +64,7 @@ class DrawableContainsTest {
     @Test
     fun rotationUsesTheActualShapeInsteadOfItsBounds() {
         val drawable = Container {
-            size = Vector2(100f, 100f)
+            size = LayoutSize.Fixed(100f, 100f)
             origin = Vector2.Center
             rotation = 45.degrees
         }
@@ -78,7 +79,7 @@ class DrawableContainsTest {
     fun parentTransformsAreIncluded() {
         val child = Container {
             position = Vector2(10f, 0f)
-            size = Vector2(10f, 10f)
+            size = LayoutSize.Fixed(10f, 10f)
         }
         Container {
             position = Vector2(100f, 100f)
@@ -95,7 +96,7 @@ class DrawableContainsTest {
 
     @Test
     fun positionsAreInScreenSpaceInsideOfRenderGroups() {
-        val child = Container { size = Vector2(10f, 10f) }
+        val child = Container { size = LayoutSize.Fixed(10f, 10f) }
         Container {
             makeRenderGroup()
             position = Vector2(100f, 100f)
@@ -108,7 +109,7 @@ class DrawableContainsTest {
 
     @Test
     fun followsAMovingParent() {
-        val child = Container { size = Vector2(10f, 10f) }
+        val child = Container { size = LayoutSize.Fixed(10f, 10f) }
         val parent = Container { children = [child] }
         assertTrue(Vector2(5f, 5f) in child)
 
@@ -122,7 +123,7 @@ class DrawableContainsTest {
     fun scaledToZeroContainsNothing() {
         val drawable = Container {
             position = Vector2(100f, 100f)
-            size = Vector2(10f, 10f)
+            size = LayoutSize.Fixed(10f, 10f)
         }
 
         for (scale in listOf(Vector2(0f, 0f), Vector2(0f, 1f), Vector2(1f, 0f))) {
@@ -153,7 +154,7 @@ class DrawableContainsTest {
 
     @Test
     fun shearedShape() {
-        val drawable = Container { size = Vector2(100f, 100f) }
+        val drawable = Container { size = LayoutSize.Fixed(100f, 100f) }
         assertFalse(Vector2(-40f, 90f) in drawable)
 
         drawable.shear = Vector2(0.5f, 0f)

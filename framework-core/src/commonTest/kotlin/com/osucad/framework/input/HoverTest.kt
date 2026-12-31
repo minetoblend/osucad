@@ -5,6 +5,7 @@ package com.osucad.framework.input
 
 import com.osucad.framework.di.MutableDependencyContainer
 import com.osucad.framework.graphics.Container
+import com.osucad.framework.graphics.layout.LayoutSize
 import com.osucad.framework.math.Vector2
 import com.osucad.framework.timing.FramedClock
 import com.osucad.framework.timing.ManualClock
@@ -24,7 +25,7 @@ class HoverTest {
     private fun target(name: String, x: Float = 0f): Container {
         val drawable = Container()
         drawable.position = Vector2(x, 0f)
-        drawable.size = Vector2(100f, 100f)
+        drawable.size = LayoutSize.Fixed(100f, 100f)
         drawable.onHover += { log += "$name ${it.type}" }
         drawable.onHoverLost += { log += "$name ${it.type}" }
         return drawable

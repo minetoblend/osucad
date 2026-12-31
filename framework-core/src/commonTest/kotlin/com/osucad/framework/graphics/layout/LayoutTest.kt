@@ -1,0 +1,371 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-FileCopyrightText: 2026 Marvin Schürz
+
+package com.osucad.framework.graphics.layout
+
+import com.osucad.framework.graphics.Box
+import com.osucad.framework.graphics.Column
+import com.osucad.framework.graphics.Container
+import com.osucad.framework.graphics.Row
+import com.osucad.framework.graphics.layout.Dimension.Fixed
+import com.osucad.framework.math.Vector2
+import com.osucad.framework.math.degrees
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+
+class LayoutTest {
+    @Test
+    fun testWrap() {
+        val root = Container {
+            width = Wrap
+            height = Wrap
+            add(node(100f, 20f))
+            add(node(50f, 80f))
+        }
+
+        val result = root.measure(Constraints(maxWidth = 300f, maxHeight = 200f))
+        assertEquals(Vector2(100f, 80f), result)
+    }
+
+    @Test
+    fun testFillInsideWrap() {
+        val root = Container {
+            width = Wrap
+            height = Wrap
+            add(node(100f, 20f))
+            add(node(50f, 80f))
+            add(node(Fill, Fixed(10f)))
+
+        }
+
+        val result = root.measure(Constraints(maxWidth = 300f, maxHeight = 200f))
+        assertEquals(Vector2(300f, 80f), result)
+    }
+
+    @Test
+    fun testRow() {
+        Row().run {
+            width = Wrap
+            height = Wrap
+            add(node(50f, 20f))
+            add(node(Fill, Fixed(10f)))
+            add(node(80f, 80f))
+
+            measure(Constraints(maxWidth = 300f, maxHeight = 200f))
+            assertEquals([0f, 50f, 220f], children.map { it.layoutPosition!!.x })
+        }
+
+        Row().run {
+            width = Wrap
+            height = Wrap
+            add(node(50f, 20f))
+            add(node(Fill, Fixed(10f)))
+            add(node(Fill, Fixed(80f)))
+            add(node(50f, 20f))
+
+            measure(Constraints(maxWidth = 300f, maxHeight = 200f))
+            assertEquals([0f, 50f, 150f, 250f], children.map { it.layoutPosition!!.x })
+        }
+
+        Row().run {
+            width = Wrap
+            height = Wrap
+            add(node(200f, 20f))
+            add(node(Fill, Fixed(10f)))
+            add(node(200f, 20f))
+
+            measure(Constraints(maxWidth = 300f, maxHeight = 200f))
+            assertEquals([0f, 200f, 200f], children.map { it.layoutPosition!!.x })
+        }
+    }
+
+    @Test
+    fun testColumn() {
+        Column().run {
+            width = Wrap
+            height = Wrap
+            add(node(20f, 50f))
+            add(node(Fixed(10f), Fill))
+            add(node(80f, 80f))
+
+            measure(Constraints(maxWidth = 200f, maxHeight = 300f))
+            assertEquals([0f, 50f, 220f], children.map { it.layoutPosition!!.y })
+        }
+
+        Column().run {
+            width = Wrap
+            height = Wrap
+            add(node(20f, 50f))
+            add(node(Fixed(10f), Fill))
+            add(node(Fixed(80f), Fill))
+            add(node(20f, 50f))
+
+            measure(Constraints(maxWidth = 200f, maxHeight = 300f))
+            assertEquals([0f, 50f, 150f, 250f], children.map { it.layoutPosition!!.y })
+        }
+
+        Column().run {
+            width = Wrap
+            height = Wrap
+            add(node(20f, 200f))
+            add(node(Fixed(10f), Fill))
+            add(node(20f, 200f))
+
+            measure(Constraints(maxWidth = 200f, maxHeight = 300f))
+            assertEquals([0f, 200f, 200f], children.map { it.layoutPosition!!.y })
+        }
+    }
+
+    @Test
+    fun testLayoutInvalidation() {
+        Row().run {
+            width = Wrap
+            height = Wrap
+            add(node(50f, 20f))
+            add(node(Fill, Fixed(10f)))
+            add(node(80f, 20f))
+
+            measure(Constraints(maxWidth = 300f, maxHeight = 200f))
+            assertEquals([50f, 170f, 80f], children.map { it.measuredSize.x })
+
+            children[0].width = Fixed(100f)
+
+            updateLayout()
+            assertEquals([100f, 120f, 80f], children.map { it.measuredSize.x })
+        }
+    }
+
+    @Test
+    fun testLayoutBoundary() {
+        Row().run {
+            width = Wrap
+            height = Wrap
+
+            val leaf = node(Fill, Fill)
+            val inner = Container {
+                width = Wrap
+                height = Wrap
+
+                add(leaf)
+            }
+
+            add(
+                Container {
+                    width = Fixed(100f)
+                    height = Fixed(100f)
+
+                    add(inner)
+                },
+            )
+
+            measure(Constraints(maxWidth = 300f, maxHeight = 200f))
+            assertEquals(Vector2(100f, 100f), inner.measuredSize)
+            assertEquals(Vector2(100f, 100f), leaf.measuredSize)
+
+            inner.width = Fixed(50f)
+            updateLayout()
+            assertEquals(Vector2(50f, 100f), inner.measuredSize)
+            assertEquals(Vector2(50f, 100f), leaf.measuredSize)
+        }
+    }
+
+    @Test
+    fun testMeasureCount() {
+        var measureCount = 0
+
+        class CountingContainer : Container() {
+            override fun measureContent(constraints: Constraints): Vector2 {
+                measureCount++
+                return super.measureContent(constraints)
+            }
+        }
+
+        class CountingRow : Row() {
+            override fun measureContent(constraints: Constraints): Vector2 {
+                measureCount++
+                return super.measureContent(constraints)
+            }
+        }
+
+        CountingContainer().run {
+            width = Wrap
+            height = Wrap
+
+            var lastLeaf: LayoutNode? = null
+
+            repeat(50) {
+                add(
+                    CountingContainer().apply {
+                        width = Fixed(50f)
+                        height = Fixed(50f)
+
+                        repeat(10) {
+                            add(
+                                CountingRow().apply {
+                                    width = Wrap
+                                    height = Wrap
+
+                                    repeat(5) {
+                                        add(node(10f, 10f).also { lastLeaf = it })
+                                    }
+                                },
+                            )
+                        }
+                    },
+                )
+            }
+
+            measure(Constraints(maxWidth = 300f, maxHeight = 200f))
+            measureCount = 0
+
+            lastLeaf!!.width = Fixed(20f)
+            updateLayout()
+
+            assertEquals(2, measureCount)
+        }
+    }
+
+    @Test
+    fun testLayoutInvalidatesDrawQuad() {
+        val leaf = Box { size = Fill }
+
+        val container = Container {
+            size = Wrap
+            children = [leaf]
+        }
+
+        container.measure(Constraints(maxWidth = 300f, maxHeight = 200f))
+
+        val before = leaf.screenSpaceDrawQuad
+        container.size = LayoutSize.Fixed(200f, 200f)
+        container.updateLayout()
+        val after = leaf.screenSpaceDrawQuad
+        assertNotEquals(before, after)
+    }
+
+    @Test
+    fun testSizeInvalidatesDrawSize() {
+        val leaf = Box { size = Fill }
+
+        val container = Container {
+            size = Wrap
+            children = [leaf]
+        }
+
+        container.measure(Constraints(maxWidth = 300f, maxHeight = 200f))
+
+        val before = leaf.drawSize
+        container.size = LayoutSize.Fixed(200f, 200f)
+        val after = leaf.drawSize
+        assertNotEquals(before, after)
+    }
+
+    @Test
+    fun testRowPlacesDrawablesWithOriginCorrectly() {
+        val leaf = Box {
+            size = LayoutSize.Fixed(100f)
+            origin = Center
+        }
+
+        val row = Row {
+            children = [leaf]
+        }
+
+        row.measure(Constraints(maxWidth = 300f, maxHeight = 200f))
+        assertEquals(row.screenSpaceDrawQuad.topLeft, leaf.screenSpaceDrawQuad.topLeft)
+    }
+
+    @Test
+    fun testMoveChildBetweenContainers() {
+        val leaf = Box { size = LayoutSize.Fixed(100f) }
+        val row = Row {
+            children = [
+                node(100f, 100f),
+                leaf,
+                node(100f, 100f),
+            ]
+        }
+        val container = Container {
+            size = LayoutSize.Fixed(300f, 200f)
+            children = [row]
+        }
+
+        row.measure(Constraints(maxWidth = 300f, maxHeight = 200f))
+        container.measure(Constraints(maxWidth = 300f, maxHeight = 200f))
+
+        assertNotEquals(Zero, leaf.drawPosition)
+
+        row.remove(leaf, disposeImmediately = false)
+        container.add(leaf)
+
+        assertEquals(Zero, leaf.drawPosition)
+    }
+
+    @Test
+    fun screenSpaceDrawQuadOfFillChildMatchesParent() {
+        val leaf = Box {
+            size = Fill
+        }
+        val container = Container {
+            size = LayoutSize.Fixed(300f, 200f)
+            children = [leaf]
+        }
+        container.measure(Constraints(maxWidth = 300f, maxHeight = 200f))
+
+        assertEquals(container.screenSpaceDrawQuad, leaf.screenSpaceDrawQuad)
+
+        container.size = LayoutSize.Fixed(200f, 100f)
+
+        assertEquals(container.screenSpaceDrawQuad, leaf.screenSpaceDrawQuad)
+
+        container.x += 100f
+        container.rotation += 45.degrees
+
+        assertEquals(container.screenSpaceDrawQuad, leaf.screenSpaceDrawQuad)
+    }
+
+    @Test
+    fun screenSpaceDrawQuadInvalidatedBySiblings() {
+        val leaf = Box {
+            size = Fill
+        }
+        val sibling = Box {
+            size = LayoutSize.Fixed(100f)
+        }
+        val container = Row {
+            size = LayoutSize.Fixed(300f, 200f)
+            children = [leaf, sibling]
+        }
+        container.measure(Constraints(maxWidth = 300f, maxHeight = 200f))
+
+        val before = leaf.screenSpaceDrawQuad
+        sibling.width = Fixed(200f)
+        container.updateLayout()
+
+        val after = leaf.screenSpaceDrawQuad
+        assertNotEquals(before, after)
+    }
+
+    @Test
+    fun dirtyNodeBehindBoundaryIsUpdatedOnAncestorRemeasure() {
+        val leaf = node(10f, 10f)
+        val fixed = Container { size = LayoutSize.Fixed(100f); children = [leaf] }
+        val middle = Container { children = [fixed] }
+        val root = Container { children = [middle] }
+        root.measure(Constraints(maxWidth = 300f, maxHeight = 200f))
+
+        leaf.width = Fixed(20f)
+        root.add(node(5f, 5f))
+        root.updateLayout()
+
+        assertEquals(20f, leaf.measuredSize.x)
+    }
+
+    private fun node(width: Dimension, height: Dimension) = Box {
+        this.width = width
+        this.height = height
+    }
+
+    private fun node(width: Float, height: Float) = node(Fixed(width), Fixed(height))
+}

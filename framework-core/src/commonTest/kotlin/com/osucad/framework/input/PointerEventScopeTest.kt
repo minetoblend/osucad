@@ -5,6 +5,7 @@ package com.osucad.framework.input
 
 import com.osucad.framework.di.MutableDependencyContainer
 import com.osucad.framework.graphics.Container
+import com.osucad.framework.graphics.layout.LayoutSize
 import com.osucad.framework.math.Vector2
 import com.osucad.framework.math.assertAlmostEquals
 import com.osucad.framework.timing.FramedClock
@@ -35,7 +36,7 @@ class PointerEventScopeTest {
     /** Large enough to stay under the pointer while it's being dragged. */
     private fun target(): Container {
         val drawable = Container()
-        drawable.size = Vector2(500f, 500f)
+        drawable.size = LayoutSize.Fixed(500f, 500f)
         return drawable
     }
 

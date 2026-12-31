@@ -6,5 +6,7 @@ package com.osucad.framework
 import com.osucad.framework.graphics.Container
 
 abstract class Game : Container() {
-
+    init {
+        size = Fill
+    }
 }

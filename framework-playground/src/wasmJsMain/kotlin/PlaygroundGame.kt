@@ -4,6 +4,7 @@
 import com.osucad.framework.Game
 import com.osucad.framework.graphics.Box
 import com.osucad.framework.graphics.Container
+import com.osucad.framework.graphics.layout.LayoutSize
 import com.osucad.framework.graphics.Sprite
 import com.osucad.framework.graphics.rendering.Renderer
 import com.osucad.framework.graphics.rendering.textures.Texture
@@ -53,14 +54,14 @@ class PlaygroundGame : Game() {
         }
 
         hoverBox = Box {
-            size = Vector2(200f)
+            size = LayoutSize.Fixed(200f)
             requestsPositionalInput = true
             origin = Center
         }
 
         children = [
             Box {
-                size = Vector2(1000f, 1000f)
+                size = LayoutSize.Fixed(1000f, 1000f)
                 color = Color4.DarkSlateGray
                 shear = Vector2(0.5f, 0f)
             },

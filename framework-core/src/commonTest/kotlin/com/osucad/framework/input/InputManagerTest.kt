@@ -7,6 +7,7 @@ import com.osucad.framework.di.MutableDependencyContainer
 import com.osucad.framework.events.Event
 import com.osucad.framework.graphics.Container
 import com.osucad.framework.graphics.Drawable
+import com.osucad.framework.graphics.layout.LayoutSize
 import com.osucad.framework.math.Vector2
 import com.osucad.framework.math.assertAlmostEquals
 import com.osucad.framework.timing.FramedClock
@@ -28,7 +29,7 @@ class InputManagerTest {
     ) : Drawable() {
         init {
             position = Vector2(x, 0f)
-            size = Vector2(100f, 100f)
+            size = LayoutSize.Fixed(100f, 100f)
             onPointerEvent += { event ->
                 log += "$name ${event.type}"
                 if (event.type == consumes) event.consume()
@@ -69,7 +70,7 @@ class InputManagerTest {
     @Test
     fun frontmostDrawablesComeFirst() {
         val container = Container()
-        container.size = Vector2(100f, 100f)
+        container.size = LayoutSize.Fixed(100f, 100f)
         container.onPointerEvent += { log += "container ${it.type}" }
         container.children = listOf(Target("b"), Target("c"))
         manager.children = listOf(Target("a"), container, Target("d"))
@@ -101,7 +102,7 @@ class InputManagerTest {
     @Test
     fun childrenOutsideTheirParentReceiveEvents() {
         val parent = Container()
-        parent.size = Vector2(10f, 10f)
+        parent.size = LayoutSize.Fixed(10f, 10f)
         parent.add(Target("a", x = 200f))
         manager.add(parent)
 
@@ -113,7 +114,7 @@ class InputManagerTest {
     @Test
     fun handlersCanBeAddedAfterTheDrawable() {
         val child = Container()
-        child.size = Vector2(100f, 100f)
+        child.size = LayoutSize.Fixed(100f, 100f)
         val parent = Container()
         parent.add(child)
         manager.add(parent)
@@ -330,7 +331,7 @@ class InputManagerTest {
     private fun clickable(name: String, x: Float = 0f, consumes: Boolean = false): Container {
         val drawable = Container()
         drawable.position = Vector2(x, 0f)
-        drawable.size = Vector2(100f, 100f)
+        drawable.size = LayoutSize.Fixed(100f, 100f)
         drawable.onClick += {
             log += "$name ${it.type}"
             if (consumes) it.consume()
@@ -341,7 +342,7 @@ class InputManagerTest {
     @Test
     fun specificHandlersOnlyReceiveTheirType() {
         val target = Container()
-        target.size = Vector2(100f, 100f)
+        target.size = LayoutSize.Fixed(100f, 100f)
         target.onPointerDown += { log += "down handler ${it.type}" }
         target.onPointerMove += { log += "move handler ${it.type}" }
         target.onPointerUp += { log += "up handler ${it.type}" }
@@ -371,7 +372,7 @@ class InputManagerTest {
     @Test
     fun consumingInASpecificHandlerStopsPropagation() {
         val front = Container()
-        front.size = Vector2(100f, 100f)
+        front.size = LayoutSize.Fixed(100f, 100f)
         front.onPointerDown += { it.consume() }
         manager.children = listOf(Target("back"), front)
 
@@ -384,7 +385,7 @@ class InputManagerTest {
     @Test
     fun stoppingPropagationOnlyAffectsOtherDrawables() {
         val front = Container()
-        front.size = Vector2(100f, 100f)
+        front.size = LayoutSize.Fixed(100f, 100f)
         front.onPointerEvent += {
             log += "first ${it.type}"
             it.stopPropagation()
@@ -404,7 +405,7 @@ class InputManagerTest {
     @Test
     fun releasesCannotBeStopped() {
         val front = Container()
-        front.size = Vector2(100f, 100f)
+        front.size = LayoutSize.Fixed(100f, 100f)
         front.onPointerEvent += {
             if (it.type == PointerEventType.Up) {
                 it.consume()

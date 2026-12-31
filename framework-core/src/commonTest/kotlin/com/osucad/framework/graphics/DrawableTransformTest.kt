@@ -3,6 +3,7 @@
 
 package com.osucad.framework.graphics
 
+import com.osucad.framework.graphics.layout.LayoutSize
 import com.osucad.framework.math.Vector2
 import com.osucad.framework.math.assertAlmostEquals
 import com.osucad.framework.math.degrees
@@ -13,7 +14,7 @@ class DrawableTransformTest {
     fun topLeftIsAtPositionByDefault() {
         val drawable = Container {
             position = Vector2(30f, 40f)
-            size = Vector2(100f, 50f)
+            size = LayoutSize.Fixed(100f, 50f)
             scale = Vector2(2f, 3f)
             rotation = 90.degrees
         }
@@ -25,7 +26,7 @@ class DrawableTransformTest {
     fun originStaysAtPosition() {
         val drawable = Container {
             position = Vector2(300f, 200f)
-            size = Vector2(100f, 50f)
+            size = LayoutSize.Fixed(100f, 50f)
             origin = Vector2(0.5f, 0.5f)
             scale = Vector2(2f, 3f)
             rotation = 30.degrees
@@ -37,12 +38,12 @@ class DrawableTransformTest {
     @Test
     fun originFollowsSize() {
         val drawable = Container {
-            size = Vector2(100f, 50f)
+            size = LayoutSize.Fixed(100f, 50f)
             origin = Vector2(1f, 1f)
         }
         assertAlmostEquals(Vector2(-100f, -50f), drawable.groupTransform.transformPoint(0f, 0f))
 
-        drawable.size = Vector2(20f, 10f)
+        drawable.size = LayoutSize.Fixed(20f, 10f)
         assertAlmostEquals(Vector2(-20f, -10f), drawable.groupTransform.transformPoint(0f, 0f))
     }
 
@@ -73,7 +74,7 @@ class DrawableTransformTest {
     fun screenSpaceDrawQuadCoversTheScaledSize() {
         val child = Container {
             position = Vector2(5f, 5f)
-            size = Vector2(10f, 20f)
+            size = LayoutSize.Fixed(10f, 20f)
         }
         val parent = Container {
             position = Vector2(100f, 100f)
@@ -136,7 +137,7 @@ class DrawableTransformTest {
     fun originStaysAtPositionWithShear() {
         val drawable = Container {
             position = Vector2(100f, 100f)
-            size = Vector2(10f, 20f)
+            size = LayoutSize.Fixed(10f, 20f)
             origin = Vector2.Center
             shear = Vector2(0.5f, 0.2f)
         }

@@ -5,6 +5,7 @@ package com.osucad.framework.graphics
 
 import com.osucad.framework.di.DependencyContainer
 import com.osucad.framework.di.MutableDependencyContainer
+import com.osucad.framework.graphics.layout.Constraints
 import com.osucad.framework.graphics.rendering.RenderGroup
 import com.osucad.framework.math.Color4
 import com.osucad.framework.math.Matrix
@@ -13,6 +14,7 @@ import com.osucad.framework.utils.fastForEach
 import com.osucad.framework.utils.throwIfDisposed
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlin.math.max
 
 open class Container : Drawable() {
     internal var ownRenderGroup: RenderGroup? = null
@@ -114,7 +116,7 @@ open class Container : Drawable() {
 
         _children.add(index, child)
 
-        child.parent = this
+        child._parent = this
         child.renderGroup = childRenderGroup
         if (child.requestsPositionalInputSubtree)
             requestsPositionalInputSubtree = true
@@ -122,6 +124,7 @@ open class Container : Drawable() {
         if (loadState >= Loading)
             child.load(clock, dependenciesForChildren)
 
+        requestLayout()
         childRenderGroup?.onStructureChanged()
 
         return child
@@ -145,15 +148,39 @@ open class Container : Drawable() {
         if (!_children.remove(child))
             return false
 
-        child.parent = null
+        child._parent = null
         child.renderGroup = null
 
         if (disposeImmediately)
             child.dispose()
 
+        requestLayout()
+        child.layoutPosition = null
         childRenderGroup?.onStructureChanged()
 
         return true
+    }
+
+    override fun measureContent(constraints: Constraints): Vector2 {
+        if (children.isEmpty()) return Zero
+
+        var width = 0f
+        var height = 0f
+
+        val childConstraints = constraints.loosen()
+
+        for (child in children) {
+            val [childWidth, childHeight] = child.measure(childConstraints)
+            width = max(width, childWidth)
+            height = max(height, childHeight)
+        }
+
+        return Vector2(width, height)
+    }
+
+    override fun updateChildrenLayout(): Unit {
+        for (child in children)
+            child.updateLayout()
     }
 
     fun clear(disposeImmediately: Boolean = true) {

@@ -6,6 +6,7 @@ package com.osucad.framework.graphics.rendering
 import com.osucad.framework.graphics.BlendMode
 import com.osucad.framework.graphics.Box
 import com.osucad.framework.graphics.Container
+import com.osucad.framework.graphics.layout.LayoutSize
 import com.osucad.framework.graphics.Sprite
 import com.osucad.framework.graphics.rendering.shaders.Shader
 import com.osucad.framework.graphics.rendering.textures.Texture
@@ -54,7 +55,7 @@ class RendererTest {
 
     private fun box(x: Float) = Box {
         position = Vector2(x, 0f)
-        size = Vector2(10f, 10f)
+        size = LayoutSize.Fixed(10f, 10f)
     }
 
     @Test
@@ -123,7 +124,7 @@ class RendererTest {
     fun switchingToATextureOutsideOfTheBatch() {
         val sprite = Sprite {
             texture = Texture.WHITE
-            size = Vector2(10f, 10f)
+            size = LayoutSize.Fixed(10f, 10f)
         }
         val group = Container { children = [sprite, box(1f)] }.makeRenderGroup()
         renderer.drawnPositions(group)

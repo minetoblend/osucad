@@ -4,6 +4,7 @@
 package com.osucad.framework.graphics
 
 import com.osucad.framework.di.MutableDependencyContainer
+import com.osucad.framework.graphics.layout.LayoutSize
 import com.osucad.framework.input.InputManager
 import com.osucad.framework.input.PointerEvent
 import com.osucad.framework.input.PointerEventType
@@ -37,7 +38,7 @@ class UseHoveredTest {
     }
 
     /** A 100x100 drawable at the top left. */
-    private val button = Container().apply { size = Vector2(100f, 100f) }
+    private val button = Container().apply { size = LayoutSize.Fixed(100f, 100f) }
 
     private fun move(x: Float) {
         manager.enqueue(
