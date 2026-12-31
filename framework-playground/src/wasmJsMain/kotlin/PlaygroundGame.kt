@@ -4,8 +4,11 @@
 import com.osucad.framework.Game
 import com.osucad.framework.graphics.Box
 import com.osucad.framework.graphics.Container
+import com.osucad.framework.graphics.Insets
+import com.osucad.framework.graphics.Row
 import com.osucad.framework.graphics.layout.LayoutSize
 import com.osucad.framework.graphics.Sprite
+import com.osucad.framework.graphics.layout.Dimension
 import com.osucad.framework.graphics.rendering.Renderer
 import com.osucad.framework.graphics.rendering.textures.Texture
 import com.osucad.framework.graphics.rendering.textures.fromUrl
@@ -19,13 +22,17 @@ import com.osucad.framework.math.lerp
 import com.osucad.framework.reactivity.effect
 import com.osucad.framework.timing.ms
 import kotlin.math.exp
+import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
 
 class PlaygroundGame : Game() {
     lateinit var sprite: Sprite
     lateinit var sprite2: Sprite
     lateinit var hoverBox: Box
-    var hoverBoxTargetScale = Vector2.One
+    lateinit var hoverBox2: Box
+    lateinit var hoverBoxRow: Row
+    var hoverBox2TargetScale = Vector2.One
+    var hoverBox2TargetWidth = 200f
 
     private val renderer by inject<Renderer>()
 
@@ -55,8 +62,22 @@ class PlaygroundGame : Game() {
 
         hoverBox = Box {
             size = LayoutSize.Fixed(200f)
-            requestsPositionalInput = true
             origin = Center
+            margin = Insets.of(10f)
+        }
+        hoverBox2 = Box {
+            size = LayoutSize.Fixed(200f)
+            origin = Center
+            margin = Insets.of(10f)
+        }
+
+        hoverBoxRow = Row {
+            spacing = 50f
+
+            children = [
+                hoverBox,
+                hoverBox2,
+            ]
         }
 
         children = [
@@ -74,7 +95,7 @@ class PlaygroundGame : Game() {
                     sprite2,
                 ]
             },
-            hoverBox,
+            hoverBoxRow
         ]
 
         scheduler.addDelayed(1.seconds, repeat = true) {
@@ -113,7 +134,16 @@ class PlaygroundGame : Game() {
 
         val hovered by hoverBox.useHovered()
         effect {
-            hoverBoxTargetScale = if (hovered) Vector2(1.1f) else Vector2(1f)
+            hoverBox2TargetWidth = if (hovered) 220f else 200f
+        }
+
+        val hovered2 by hoverBox2.useHovered()
+        effect {
+            hoverBox2TargetScale = if (hovered2) Vector2(1.1f) else Vector2(1f)
+        }
+
+        hoverBox.onClick += {
+            hoverBoxRow.spacing = 10f + Random.nextFloat() * 100f
         }
     }
 
@@ -122,10 +152,19 @@ class PlaygroundGame : Game() {
 
         sprite.rotation += (elapsed.value.toFloat() * 0.1f).degrees
 
-        hoverBox.scale = lerp(
-            hoverBoxTargetScale,
-            hoverBox.scale,
+        hoverBox.width = Dimension.Fixed(
+            lerp(
+                hoverBox2TargetWidth,
+                hoverBox.drawWidth,
+                exp(-0.03 * elapsed.value).toFloat(),
+            ),
+        )
+        hoverBox2.scale = lerp(
+            hoverBox2TargetScale,
+            hoverBox2.scale,
             exp(-0.03 * elapsed.value).toFloat(),
         )
     }
 }
+
+private fun lerp(a: Float, b: Float, t: Float) = a + (b - a) * t

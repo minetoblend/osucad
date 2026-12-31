@@ -36,6 +36,13 @@ data class Constraints(
 
     fun loosen(): Constraints = copy(minWidth = 0f, minHeight = 0f)
 
+    operator fun minus(size: Vector2) = Constraints(
+        minWidth = (minWidth - size.x).coerceAtLeast(0f),
+        minHeight = (minHeight - size.y).coerceAtLeast(0f),
+        maxWidth = (maxWidth - size.x).coerceAtLeast(0f),
+        maxHeight = (maxHeight - size.y).coerceAtLeast(0f),
+    )
+
     companion object {
         fun exact(size: Vector2): Constraints = Constraints(
             minWidth = size.x,

@@ -12,13 +12,14 @@ import kotlin.math.max
 private fun measureChildren(
     children: List<Drawable>,
     constraints: Constraints,
+    spacing: Float,
     direction: Direction,
-) : Vector2 {
+): Vector2 {
     if (children.isEmpty()) return Zero
 
     val perpendicular = direction.opposite
 
-    var alongAxis = 0f
+    var alongAxis = spacing * (children.size - 1)
     var acrossAxis = 0f
 
     val childConstraints = constraints.loosen()
@@ -59,24 +60,34 @@ private fun measureChildren(
 
 private fun placeChildren(
     children: List<Drawable>,
+    spacing: Float,
     direction: Direction,
 ) {
     var position = 0f
     for (node in children) {
-        node.place(when (direction) {
-            Horizontal -> Vector2(position, 0f)
-            Vertical -> Vector2(0f, position)
-        })
-        position += node.measuredSize[direction]
+        node.place(
+            when (direction) {
+                Horizontal -> Vector2(position, 0f)
+                Vertical -> Vector2(0f, position)
+            },
+        )
+        position += node.layoutSize[direction] + spacing
     }
 }
 
 open class Row : Container() {
+    var spacing: Float = 0f
+        set(value) {
+            if (field == value) return
+            field = value
+            requestLayout()
+        }
+
     override fun measureContent(constraints: Constraints): Vector2 {
-        return measureChildren(children, constraints, Horizontal)
+        return measureChildren(children, constraints, spacing, Horizontal)
     }
 
-    override fun placeChildren() = placeChildren(children, Horizontal)
+    override fun placeChildren() = placeChildren(children, spacing, Horizontal)
 
     companion object {
         inline operator fun invoke(block: Row.() -> Unit) = Row().apply(block)
@@ -84,11 +95,18 @@ open class Row : Container() {
 }
 
 open class Column : Container() {
+    var spacing: Float = 0f
+        set(value) {
+            if (field == value) return
+            field = value
+            requestLayout()
+        }
+
     override fun measureContent(constraints: Constraints): Vector2 {
-        return measureChildren(children, constraints, Vertical)
+        return measureChildren(children, constraints, spacing, Vertical)
     }
 
-    override fun placeChildren() = placeChildren(children, Vertical)
+    override fun placeChildren() = placeChildren(children, spacing, Vertical)
 
     companion object {
         inline operator fun invoke(block: Column.() -> Unit) = Column().apply(block)

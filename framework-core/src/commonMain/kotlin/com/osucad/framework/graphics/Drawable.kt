@@ -339,8 +339,8 @@ abstract class Drawable : LayoutNode(), Disposable {
 
     val drawPosition: Vector2
         get() = when (val layoutPos = layoutPosition) {
-            null -> position
-            else -> position + layoutPos + originPosition
+            null -> position + marginOffset
+            else -> position + layoutPos + originPosition + marginOffset
         }
 
     @Suppress("DestructuringDeclaration")

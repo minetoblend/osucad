@@ -6,6 +6,7 @@ package com.osucad.framework.graphics.layout
 import com.osucad.framework.graphics.Box
 import com.osucad.framework.graphics.Column
 import com.osucad.framework.graphics.Container
+import com.osucad.framework.graphics.Insets
 import com.osucad.framework.graphics.Row
 import com.osucad.framework.graphics.layout.Dimension.Fixed
 import com.osucad.framework.math.Vector2
@@ -360,6 +361,98 @@ class LayoutTest {
         root.updateLayout()
 
         assertEquals(20f, leaf.measuredSize.x)
+    }
+
+    @Test
+    fun spacingIsAddedBetweenChildren() {
+        val row = Row {
+            spacing = 10f
+            children = [node(50f, 20f), node(Fill, Fixed(20f)), node(50f, 20f)]
+        }
+
+        row.measure(Constraints(maxWidth = 300f, maxHeight = 200f))
+
+        assertEquals([50f, 180f, 50f], row.children.map { it.measuredSize.x })
+        assertEquals([0f, 60f, 250f], row.children.map { it.layoutPosition!!.x })
+    }
+
+    @Test
+    fun marginIsOutsideOfTheDrawSize() {
+        val box = node(100f, 50f).apply { margin = Insets(left = 1f, right = 2f, top = 3f, bottom = 4f) }
+        val container = Container { children = [box] }
+
+        container.measure(Constraints(maxWidth = 300f, maxHeight = 200f))
+
+        assertEquals(Vector2(100f, 50f), box.drawSize)
+        assertEquals(Vector2(103f, 57f), container.drawSize)
+        assertEquals(Vector2(1f, 3f), box.screenSpaceDrawQuad.topLeft)
+    }
+
+    @Test
+    fun marginIsOnlySubtractedOnceWhenMeasuringAgain() {
+        val leaf = node(10f, 10f)
+        val filled = Container {
+            size = Fill
+            margin = Insets.of(10f)
+            children = [leaf]
+        }
+        val root = Container { children = [filled] }
+        root.measure(Constraints(maxWidth = 300f, maxHeight = 200f))
+        assertEquals(Vector2(280f, 180f), filled.measuredSize)
+
+        leaf.width = Fixed(20f)
+        root.updateLayout()
+
+        assertEquals(20f, leaf.measuredSize.x)
+        assertEquals(Vector2(280f, 180f), filled.measuredSize)
+    }
+
+    @Test
+    fun changingTheMarginOfAFixedSizeMovesItAndItsSiblings() {
+        val first = node(100f, 100f)
+        val second = node(100f, 100f)
+        val row = Row { children = [first, second] }
+        row.measure(Constraints(maxWidth = 300f, maxHeight = 200f))
+        assertEquals(Vector2(0f, 0f), first.screenSpaceDrawQuad.topLeft)
+        assertEquals(Vector2(100f, 0f), second.screenSpaceDrawQuad.topLeft)
+
+        first.margin = Insets.of(10f)
+        row.updateLayout()
+
+        assertEquals(Vector2(10f, 10f), first.screenSpaceDrawQuad.topLeft)
+        assertEquals(Vector2(120f, 0f), second.screenSpaceDrawQuad.topLeft)
+    }
+
+    @Test
+    fun negativeMarginOverlapsTheNextSibling() {
+        val first = node(100f, 100f).apply { margin = Insets(right = -20f) }
+        val second = node(100f, 100f)
+        val row = Row { children = [first, second] }
+
+        row.measure(Constraints(maxWidth = 300f, maxHeight = 200f))
+
+        assertEquals(80f, second.layoutPosition!!.x)
+        assertEquals(180f, row.measuredSize.x)
+    }
+
+    @Test
+    fun filledDrawableWithNegativeMarginSticksOutOfItsParent() {
+        val box = node(Fill, Fill).apply { margin = Insets.of(-10f) }
+        val container = Container { children = [box] }
+
+        container.measure(Constraints(maxWidth = 300f, maxHeight = 200f))
+
+        assertEquals(Vector2(320f, 220f), box.measuredSize)
+        assertEquals(Vector2(-10f, -10f), box.screenSpaceDrawQuad.topLeft)
+    }
+
+    @Test
+    fun marginLargerThanTheAvailableSpaceLeavesNoSize() {
+        val box = node(Fill, Fill).apply { margin = Insets.of(200f) }
+
+        box.measure(Constraints(maxWidth = 300f, maxHeight = 200f))
+
+        assertEquals(Vector2(0f, 0f), box.measuredSize)
     }
 
     private fun node(width: Dimension, height: Dimension) = Box {

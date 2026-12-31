@@ -4,6 +4,8 @@
 package com.osucad.framework.graphics.layout
 
 import com.osucad.framework.graphics.Direction
+import com.osucad.framework.graphics.Insets
+import com.osucad.framework.graphics.Insets.Companion.Zero
 import com.osucad.framework.math.Vector2
 
 sealed interface Dimension {
@@ -90,29 +92,48 @@ abstract class LayoutNode {
 
     private val isLayoutBoundary: Boolean get() = contentConstraints?.isExact ?: false
 
+    var margin: Insets = Zero
+        set(value) {
+            if (field == value)
+                return
+
+            field = value
+            needsLayout = true
+            parent?.requestLayout()
+            onLayoutPositionChanged()
+        }
+
+    val marginOffset: Vector2
+        get() = Vector2(margin.left, margin.top)
+
+    val layoutSize: Vector2
+        get() = measuredSize + margin.total
+
     fun measure(constraints: Constraints): Vector2 {
         if (constraints != lastConstraints || needsLayout) {
+            val reducedConstraints = constraints - margin.total
+
             val minWidth = when (val layoutWidth = width) {
                 is Fixed -> layoutWidth.value
-                Fill -> if (constraints.maxWidth.isInfinite()) constraints.minWidth else constraints.maxWidth
-                Wrap -> constraints.minWidth
+                Fill -> if (reducedConstraints.maxWidth.isInfinite()) reducedConstraints.minWidth else reducedConstraints.maxWidth
+                Wrap -> reducedConstraints.minWidth
             }
 
             val maxWidth = when (val layoutWidth = width) {
                 is Fixed -> layoutWidth.value
-                Fill, Wrap -> constraints.maxWidth
+                Fill, Wrap -> reducedConstraints.maxWidth
             }
 
 
             val minHeight = when (val layoutHeight = height) {
                 is Fixed -> layoutHeight.value
-                Fill -> if (constraints.maxHeight.isInfinite()) constraints.minHeight else constraints.maxHeight
-                Wrap -> constraints.minHeight
+                Fill -> if (reducedConstraints.maxHeight.isInfinite()) reducedConstraints.minHeight else reducedConstraints.maxHeight
+                Wrap -> reducedConstraints.minHeight
             }
 
             val maxHeight = when (val layoutHeight = height) {
                 is Fixed -> layoutHeight.value
-                Fill, Wrap -> constraints.maxHeight
+                Fill, Wrap -> reducedConstraints.maxHeight
             }
 
             contentConstraints = Constraints(
@@ -132,7 +153,7 @@ abstract class LayoutNode {
             updateLayout()
         }
 
-        return measuredSize
+        return measuredSize + margin.total
     }
 
     protected open fun measureContent(constraints: Constraints): Vector2 = Vector2.Zero
