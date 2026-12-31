@@ -4,6 +4,7 @@
 package com.osucad.framework.di
 
 import com.osucad.framework.graphics.Drawable
+import com.osucad.framework.utils.className
 import kotlin.properties.ReadOnlyProperty
 import kotlin.reflect.KProperty
 import kotlin.reflect.KType
@@ -47,13 +48,13 @@ class InjectedProperty<T>(
     override fun getValue(thisRef: Drawable, property: KProperty<*>): T {
         if (!initialized) {
             val dependencies = thisRef.dependencies
-                ?: error("Cannot access injected properties on an unloaded ${thisRef::class.simpleName}.${property.name}")
+                ?: error("Cannot access injected properties on an unloaded ${thisRef.className}.${property.name}")
 
             @Suppress("UNCHECKED_CAST")
             value = dependencies.resolve(key) as? T
 
             if (required && value == null)
-                error("Missing required dependency: ${thisRef::class.simpleName}.${property.name} ($key)")
+                error("Missing required dependency: ${thisRef.className}.${property.name} ($key)")
 
             initialized = true
         }

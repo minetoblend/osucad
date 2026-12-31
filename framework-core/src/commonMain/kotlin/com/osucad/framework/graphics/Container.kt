@@ -10,6 +10,7 @@ import com.osucad.framework.graphics.rendering.RenderGroup
 import com.osucad.framework.math.Color4
 import com.osucad.framework.math.Matrix
 import com.osucad.framework.math.Vector2
+import com.osucad.framework.utils.className
 import com.osucad.framework.utils.fastForEach
 import com.osucad.framework.utils.throwIfDisposed
 import kotlinx.coroutines.coroutineScope
@@ -63,6 +64,15 @@ open class Container : Drawable() {
         set(value) {
             clear()
             addAll(value)
+        }
+
+    var child: Drawable
+        get() {
+            check(_children.size == 1) { "Cannot access ${className}.child unless there is exactly one child" }
+            return _children[0]
+        }
+        set(value) {
+            children = [value]
         }
 
     override suspend fun loadAsyncComplete() {

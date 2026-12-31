@@ -6,6 +6,7 @@ package com.osucad.framework.input
 import com.osucad.framework.graphics.Container
 import com.osucad.framework.graphics.Drawable
 import com.osucad.framework.math.Vector2
+import com.osucad.framework.utils.className
 import com.osucad.framework.utils.fastForEach
 
 open class InputManager : Container() {
@@ -118,7 +119,7 @@ open class InputManager : Container() {
             Move -> activePresses.entries.firstOrNull { it.key.pointerId == event.pointerId }?.value
                 ?: PointerPress(buildPositionalInputQueue(event.screenSpacePosition))
 
-            Click, Hover, HoverLost -> error("Cannot dispatch ${event::class.simpleName}")
+            Click, Hover, HoverLost -> error("Cannot dispatch ${event.className}")
         }
 
         if (event.pointerType == Mouse || event.pointerType == Pen)

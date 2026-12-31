@@ -8,26 +8,6 @@ import com.osucad.framework.graphics.Insets
 import com.osucad.framework.graphics.Insets.Companion.Zero
 import com.osucad.framework.math.Vector2
 
-sealed interface Dimension {
-    fun fixedValueOr(default: Float): Float = when(this) {
-        is Fixed -> value
-        else -> default
-    }
-
-
-    data class Fixed(val value: Float) : Dimension
-    data class Fill(val weight: Float) : Dimension {
-        init {
-            require(weight >= 0f) { "weight must be non-negative" }
-        }
-    }
-    data object Wrap : Dimension
-
-    companion object {
-        val Fill = Fill(1f)
-    }
-}
-
 abstract class LayoutNode {
     protected abstract val parent: LayoutNode?
 

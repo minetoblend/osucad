@@ -11,7 +11,7 @@ interface Disposable : AutoCloseable {
 }
 
 inline fun Disposable.throwIfDisposed(
-    reason: () -> String = { "Object ${this::class.simpleName} is disposed" }
+    reason: () -> String = { "Object $className is disposed" }
 ) {
     if (isDisposed)
         throw ObjectDisposedException(reason())

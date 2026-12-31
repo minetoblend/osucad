@@ -3,6 +3,8 @@
 
 package com.osucad.framework.math
 
+import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
@@ -61,6 +63,9 @@ data class Vector2(
     }
 
     infix fun dot(v: Vector2) = x * v.x + y * v.y
+
+    fun componentWiseMin() = min(x, y)
+    fun componentWiseMax() = max(x, y)
 
     fun roundToVector2I() = Vector2I(
         x.roundToInt(),

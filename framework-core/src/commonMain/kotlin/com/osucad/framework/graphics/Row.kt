@@ -5,7 +5,6 @@ package com.osucad.framework.graphics
 
 import com.osucad.framework.graphics.layout.Alignment
 import com.osucad.framework.graphics.layout.Arrangement
-import com.osucad.framework.graphics.layout.Dimension.Fill
 import com.osucad.framework.graphics.layout.Constraints
 import com.osucad.framework.math.Vector2
 import com.osucad.framework.math.Vector2.Companion.Zero
