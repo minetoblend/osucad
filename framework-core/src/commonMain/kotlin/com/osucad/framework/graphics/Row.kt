@@ -3,6 +3,7 @@
 
 package com.osucad.framework.graphics
 
+import com.osucad.framework.graphics.layout.Alignment
 import com.osucad.framework.graphics.layout.Arrangement
 import com.osucad.framework.graphics.layout.Dimension.Fill
 import com.osucad.framework.graphics.layout.Constraints
@@ -53,36 +54,38 @@ private fun measureChildren(
     }
 
 
-    return when (direction) {
-        Horizontal -> Vector2(alongAxis, acrossAxis)
-        Vertical -> Vector2(acrossAxis, alongAxis)
-    }
+    return vector2(direction, alongAxis, acrossAxis)
 }
 
 private fun placeChildren(
     children: List<Drawable>,
     arrangement: Arrangement,
-    available: Float,
+    alignment: Alignment,
+    available: Vector2,
     direction: Direction,
 ) {
-    var free = available - arrangement.spacing * (children.size - 1)
+    val perpendicular = direction.opposite
+
+    var free = available[direction] - arrangement.spacing * (children.size - 1)
     for (node in children)
         free -= node.layoutSize[direction]
 
     free = free.coerceAtLeast(0f)
     val gap = arrangement.spacing + arrangement.gap(free, children.size)
 
-    var position = arrangement.leading(free, children.size)
+    var alongAxis = arrangement.leading(free, children.size)
     for (node in children) {
-        node.place(
-            when (direction) {
-                Horizontal -> Vector2(position, 0f)
-                Vertical -> Vector2(0f, position)
-            },
-        )
+        val acrossAxis = alignment.offset(available[perpendicular] - node.layoutSize[perpendicular])
 
-        position += node.layoutSize[direction] + gap
+        node.place(vector2(direction, alongAxis, acrossAxis))
+
+        alongAxis += node.layoutSize[direction] + gap
     }
+}
+
+private fun vector2(direction: Direction, alongAxis: Float, acrossAxis: Float) = when (direction) {
+    Horizontal -> Vector2(alongAxis, acrossAxis)
+    Vertical -> Vector2(acrossAxis, alongAxis)
 }
 
 open class Row : Container() {
@@ -93,18 +96,26 @@ open class Row : Container() {
             requestLayout()
         }
 
+    var verticalAlignment: Alignment = Start
+        set(value) {
+            if (field == value) return
+            field = value
+            requestLayout()
+        }
+
     override fun measureContent(constraints: Constraints): Vector2 = measureChildren(
         children = children,
         constraints = constraints,
         spacing = horizontalArrangement.spacing,
-        direction = Horizontal
+        direction = Horizontal,
     )
 
     override fun placeChildren() = placeChildren(
         children = children,
         arrangement = horizontalArrangement,
-        available = measuredSize[Horizontal],
-        direction = Horizontal
+        alignment = verticalAlignment,
+        available = measuredSize,
+        direction = Horizontal,
     )
 
     companion object {
@@ -120,18 +131,26 @@ open class Column : Container() {
             requestLayout()
         }
 
+    var horizontalAlignment: Alignment = Start
+        set(value) {
+            if (field == value) return
+            field = value
+            requestLayout()
+        }
+
     override fun measureContent(constraints: Constraints): Vector2 = measureChildren(
         children = children,
         constraints = constraints,
         spacing = verticalArrangement.spacing,
-        direction = Vertical
+        direction = Vertical,
     )
 
     override fun placeChildren() = placeChildren(
         children = children,
         arrangement = verticalArrangement,
-        available = measuredSize[Vertical],
-        direction = Vertical
+        alignment = horizontalAlignment,
+        available = measuredSize,
+        direction = Vertical,
     )
 
     companion object {

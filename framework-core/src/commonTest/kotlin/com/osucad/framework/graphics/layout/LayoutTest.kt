@@ -465,6 +465,71 @@ class LayoutTest {
     }
 
     @Test
+    fun rowAlignsItsChildrenVertically() {
+        fun positions(alignment: Alignment): List<Vector2> {
+            val row = Row {
+                height = Fixed(200f)
+                verticalAlignment = alignment
+                children = [node(50f, 20f), node(50f, 60f)]
+            }
+            row.measure(Constraints(maxWidth = 300f, maxHeight = 200f))
+            return row.children.map { it.layoutPosition!! }
+        }
+
+        assertEquals([Vector2(0f, 0f), Vector2(50f, 0f)], positions(Alignment.Start))
+        assertEquals([Vector2(0f, 90f), Vector2(50f, 70f)], positions(Alignment.Middle))
+        assertEquals([Vector2(0f, 180f), Vector2(50f, 140f)], positions(Alignment.End))
+    }
+
+    @Test
+    fun columnAlignsItsChildrenHorizontally() {
+        fun positions(alignment: Alignment): List<Vector2> {
+            val column = Column {
+                width = Fixed(200f)
+                horizontalAlignment = alignment
+                children = [node(20f, 50f), node(60f, 50f)]
+            }
+            column.measure(Constraints(maxWidth = 200f, maxHeight = 300f))
+            return column.children.map { it.layoutPosition!! }
+        }
+
+        assertEquals([Vector2(0f, 0f), Vector2(0f, 50f)], positions(Alignment.Start))
+        assertEquals([Vector2(90f, 0f), Vector2(70f, 50f)], positions(Alignment.Middle))
+        assertEquals([Vector2(180f, 0f), Vector2(140f, 50f)], positions(Alignment.End))
+    }
+
+    @Test
+    fun childrenLargerThanTheRowStickOutWhenAligned() {
+        val row = Row {
+            height = Fixed(200f)
+            verticalAlignment = Alignment.Middle
+            children = [node(50f, 240f)]
+        }
+        row.measure(Constraints(maxWidth = 300f, maxHeight = 200f))
+        assertEquals(-20f, row.children.single().layoutPosition!!.y)
+
+        row.verticalAlignment = Alignment.End
+        row.updateLayout()
+
+        assertEquals(-40f, row.children.single().layoutPosition!!.y)
+    }
+
+    @Test
+    fun alignmentIncludesTheMargin() {
+        val child = node(50f, 20f).apply { margin = Insets(top = 10f) }
+        val row = Row {
+            height = Fixed(200f)
+            verticalAlignment = Alignment.Middle
+            children = [child]
+        }
+
+        row.measure(Constraints(maxWidth = 300f, maxHeight = 200f))
+
+        assertEquals(85f, child.layoutPosition!!.y)
+        assertEquals(95f, child.screenSpaceDrawQuad.topLeft.y)
+    }
+
+    @Test
     fun marginIsOutsideOfTheDrawSize() {
         val box = node(100f, 50f).apply { margin = Insets(left = 1f, right = 2f, top = 3f, bottom = 4f) }
         val container = Container { children = [box] }

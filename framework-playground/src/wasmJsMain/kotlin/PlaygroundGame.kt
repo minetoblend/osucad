@@ -62,14 +62,15 @@ class PlaygroundGame : Game() {
             margin = Insets.of(10f)
         }
         hoverBox2 = Box {
-            size = LayoutSize.Fixed(200f)
+            size = LayoutSize.Fixed(200f, 300f)
             origin = Center
             margin = Insets.of(10f)
         }
 
         hoverBoxRow = Row {
-            width = Fill
+            size = Fill
             horizontalArrangement = Arrangement.spacedBy(50f, Middle)
+            verticalAlignment = Middle
 
             children = [
                 hoverBox,
