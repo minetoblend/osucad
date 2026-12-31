@@ -2,21 +2,35 @@
 // SPDX-FileCopyrightText: 2026 Marvin Schürz
 
 import com.osucad.framework.Game
-import com.osucad.framework.graphics.Box
-import com.osucad.framework.graphics.Column
-import com.osucad.framework.graphics.Container
-import com.osucad.framework.graphics.Drawable
-import com.osucad.framework.graphics.Insets
-import com.osucad.framework.graphics.Row
-import com.osucad.framework.graphics.layout.Dimension
+import com.osucad.framework.graphics.*
 import com.osucad.framework.graphics.layout.LayoutSize
 import com.osucad.framework.graphics.layout.px
+import com.osucad.framework.graphics.text.FontManager
+import com.osucad.framework.graphics.text.FontSpec
+import com.osucad.framework.graphics.text.SpriteText
 import com.osucad.framework.math.Color4
 import com.osucad.framework.math.Vector2
+import js.typedarrays.Int8Array
+import web.http.arrayBuffer
+import web.http.fetch
 
 class PlaygroundGame : Game() {
+    private suspend fun loadFont(name: String, url: String): FontSpec {
+        val data = fetch(url).use { Int8Array(it.arrayBuffer()) }
+        val bytes = ByteArray(data.length) { data[it].toInt().toByte() }
+
+        val fontSpec = FontSpec(name, 400)
+        FontManager.default.loadFont(fontSpec, bytes)
+        return fontSpec
+    }
+
     override suspend fun load() {
         super.load()
+
+        val notoSans = loadFont("Noto Sans JP", "fonts/NotoSansJP-Regular.woff")
+        val nunitoSans = loadFont("Nunito Sans", "fonts/NunitoSans-Regular.ttf")
+
+        FontManager.default.addFallback(notoSans)
 
         child = Column {
             size = Fill
@@ -36,9 +50,16 @@ class PlaygroundGame : Game() {
                             margin = Insets.of(10f)
                         },
                         PlayfieldAdjustmentContainer(
-                            Box {
+                            Container {
                                 width = 512.px
                                 height = 384.px
+
+                                children = [
+                                    SpriteText().apply {
+                                        text = "Hello, 世界"
+                                        font = nunitoSans
+                                    },
+                                ]
                             },
                         ),
                         Box {

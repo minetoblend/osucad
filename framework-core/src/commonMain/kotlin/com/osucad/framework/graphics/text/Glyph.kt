@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-FileCopyrightText: 2026 Marvin Schürz
+
+package com.osucad.framework.graphics.text
+
+import com.osucad.framework.graphics.rendering.textures.Texture
+import com.osucad.framework.math.Vector2
+
+class Glyph(
+    val texture: Texture?,
+    val size: Vector2,
+    val offset: Vector2,
+    val advance: Float,
+) {
+    companion object {
+        val Empty = Glyph(null, Vector2.Zero, Vector2.Zero, 0f)
+    }
+}

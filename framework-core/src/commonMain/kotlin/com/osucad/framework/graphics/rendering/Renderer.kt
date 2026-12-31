@@ -43,6 +43,7 @@ abstract class Renderer {
         +BatchPipe
         +SpritePipe
         +RenderGroupPipe
+        +SpriteTextPipe
     }
 
 

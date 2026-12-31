@@ -17,6 +17,22 @@ val localProperties = Properties().apply {
         file.inputStream().use { load(it) }
 }
 
+val skikoWasmRuntime = configurations.create("skikoWasmRuntime") {
+    isCanBeConsumed = false
+}
+
+dependencies {
+    skikoWasmRuntime(libs.skiko.wasm.runtime)
+}
+
+// skiko's klib imports ./skiko.mjs, which has to be next to the compiled output for webpack to find it
+val unpackSkikoWasmRuntime = tasks.register<Sync>("unpackSkikoWasmRuntime") {
+    from({ skikoWasmRuntime.map { zipTree(it) } }) {
+        exclude("META-INF/**")
+    }
+    into(layout.buildDirectory.dir("skiko-wasm-runtime"))
+}
+
 kotlin {
     jvmToolchain(25)
 
@@ -26,6 +42,7 @@ kotlin {
             "-Xcontext-sensitive-resolution",
             "-Xcollection-literals",
         )
+        optIn.add("kotlin.text.unicode.ExperimentalUnicodeApi")
     }
 
     jvm()
@@ -48,10 +65,14 @@ kotlin {
         commonMain.dependencies {
             api(libs.kotlinx.coroutines.core)
             api(libs.kotlinx.collections.immutable)
+            implementation(libs.skiko)
         }
 
-        wasmJsMain.dependencies {
-            api(libs.kotlin.wrappers.browser)
+        wasmJsMain {
+            resources.srcDir(unpackSkikoWasmRuntime)
+            dependencies {
+                api(libs.kotlin.wrappers.browser)
+            }
         }
 
         commonTest.dependencies {

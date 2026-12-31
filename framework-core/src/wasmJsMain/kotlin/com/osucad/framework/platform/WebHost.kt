@@ -14,7 +14,10 @@ import com.osucad.framework.timing.FramedClock
 import com.osucad.framework.timing.StopwatchClock
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.await
 import kotlinx.coroutines.withContext
+import org.jetbrains.skiko.InternalSkikoApi
+import org.jetbrains.skiko.wasm.awaitSkiko
 import web.animations.awaitAnimationFrame
 import web.dom.ElementId
 import web.dom.document
@@ -25,7 +28,11 @@ class WebHost(
     private val game: Game,
     private val canvasId: String,
 ) {
+    @OptIn(InternalSkikoApi::class)
     suspend fun run() = withContext(Dispatchers.Unconfined) {
+        // skia can't be used before its wasm module has loaded
+        awaitSkiko.await<JsAny>()
+
         val canvas = document.getElementById(ElementId(canvasId)) as HTMLCanvasElement
         val surface = CanvasSurface(canvas)
         val renderer = GlRenderer(surface)
