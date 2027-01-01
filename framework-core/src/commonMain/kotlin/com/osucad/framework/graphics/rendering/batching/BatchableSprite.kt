@@ -14,6 +14,7 @@ data class BatchableSprite(
     var texture: Texture,
     var color: Color4,
     var blendMode: BlendMode,
+    var isSdf: Boolean = false,
 ) {
     internal var offset = 0
     internal lateinit var batcher: Batcher

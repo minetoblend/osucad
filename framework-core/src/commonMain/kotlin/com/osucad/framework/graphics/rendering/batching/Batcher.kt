@@ -44,7 +44,7 @@ class Batcher(
             }
         },
         usage = Index,
-        isStatic = true
+        isStatic = true,
     )
 
     private val geometry = Geometry(
@@ -72,8 +72,8 @@ class Batcher(
                         location = 3,
                         format = Uint32,
                     ),
-                ]
-            )
+                ],
+            ),
         ],
         indexBuffer = IndexBufferLayout(
             buffer = indexBuffer,
@@ -121,7 +121,13 @@ class Batcher(
         dirty = true
         batchable.textureId = batchable.batch.textures.indexOf(batchable.texture.source).toUInt()
         check(batchable.textureId < numTextures.toUInt())
-        packQuadAttributes(vertexBuffer.data, batchable.offset * 96, batchable, batchable.textureId)
+
+        val textureId = when {
+            batchable.isSdf -> batchable.textureId or (1u shl 8)
+            else -> batchable.textureId
+        }
+
+        packQuadAttributes(vertexBuffer.data, batchable.offset * 96, batchable, textureId)
     }
 
     fun breakBatch(instructionSet: InstructionSet) {
@@ -152,7 +158,7 @@ class Batcher(
             val texture = batchable.texture
             val source = texture.source
 
-            val textureId = when {
+            var textureId = when {
                 source in textureSlots -> textureSlots[source]!!
                 else -> {
                     if (textureSlots.size >= numTextures)
@@ -164,6 +170,9 @@ class Batcher(
                     textureId
                 }
             }
+
+            if (batchable.isSdf)
+                textureId = textureId or (1u shl 8)
 
             batchable.batcher = this
             batchable.batch = batch

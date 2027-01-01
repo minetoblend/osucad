@@ -30,6 +30,7 @@ class SpriteTextPipe(private val renderer: Renderer) : DrawablePipe<SpriteText> 
                 texture = it.texture,
                 color = drawable.groupColorAlpha,
                 blendMode = drawable.globalBlendMode,
+                isSdf = true,
             )
         }
 

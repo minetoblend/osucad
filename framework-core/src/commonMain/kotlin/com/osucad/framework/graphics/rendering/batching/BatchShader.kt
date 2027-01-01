@@ -23,6 +23,7 @@ class BatchShader(
             out vec2 vUV;
             out vec4 vColor;
             flat out uint vTextureIndex;
+            flat out uint vIsSdf;
             
             layout(std140)
             uniform GlobalUniforms {
@@ -39,7 +40,8 @@ class BatchShader(
                 gl_Position = vec4((uProjection * uTransform * vec3(aPos, 1.0)).xy, 0.0, 1.0);
                 vUV = aUV;
                 vColor = aColor * uColor;
-                vTextureIndex = aTextureIndex;
+                vTextureIndex = aTextureIndex & 0xFFu;
+                vIsSdf = aTextureIndex >> 8;
             }
         """.trimIndent(),
         fragmentSource = buildString {
@@ -52,6 +54,7 @@ class BatchShader(
                 in vec2 vUV;
                 in vec4 vColor;
                 flat in uint vTextureIndex;
+                flat in uint vIsSdf;
                 out vec4 fragColor;
             """.trimIndent()
             )
@@ -60,14 +63,17 @@ class BatchShader(
                 appendLine("uniform sampler2D uTexture$i;")
             }
 
-            appendLine("void main() {")
+            appendLine("""
+                void main() {
+                    vec4 color = vec4(0.0);
+            """.trimIndent())
             for (i in 0 until numTextures) {
                 val `if` = if (i == 0) "if" else "else if"
 
                 appendLine(
                     """
                         $`if` (vTextureIndex == ${i}u) {
-                            fragColor = texture(uTexture$i, vUV) * vColor;                        
+                            color = texture(uTexture$i, vUV);                        
                         }
                     """.trimIndent()
                 )
@@ -75,8 +81,16 @@ class BatchShader(
             appendLine(
                 """
                     else {
-                        fragColor = vec4(1.0, 1.0, 0.0, 1.0);
+                        color = vec4(1.0, 1.0, 0.0, 1.0);
                     }
+                    
+                    float dist = color.a - 0.75;
+                    float coverage = clamp(dist / max(fwidth(dist), 0.0001) + 0.5, 0.0, 1.0);
+
+                    if (vIsSdf != 0u)
+                        color = vec4(coverage);
+
+                    fragColor = color * vColor;
                 }
             """.trimIndent()
             )

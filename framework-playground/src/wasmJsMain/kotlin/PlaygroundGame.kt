@@ -50,23 +50,35 @@ class PlaygroundGame : Game() {
                             height = Fill
                             margin = Insets.of(10f)
                         },
-                        PlayfieldAdjustmentContainer(
-                            Container {
-                                width = 512.px
-                                height = 384.px
+                        Column {
+                            width = Fill
+                            height = 80.px
 
-                                children = [
-                                    SpriteText().apply {
-                                        text = "Hello, 世界"
-                                        font = nunitoSans
-
-                                        scheduler.addDelayed(1.seconds, true) {
-                                            text += (('a'..'z')).random()
-                                        }
-                                    },
-                                ]
-                            },
-                        ),
+                            children = [12f, 14f, 16f, 24f, 256f].map { size ->
+                                SpriteText().apply {
+                                    text = "Hello, 世界 $size"
+                                    font = nunitoSans
+                                    fontSize = size
+                                }
+                            }
+                        },
+//                        PlayfieldAdjustmentContainer(
+//                            Container {
+//                                width = 512.px
+//                                height = 384.px
+//
+//                                children = [
+//                                    SpriteText().apply {
+//                                        text = "Hello, 世界"
+//                                        font = nunitoSans
+//
+//                                        scheduler.addDelayed(1.seconds, true) {
+//                                            text += (('a'..'z')).random()
+//                                        }
+//                                    },
+//                                ]
+//                            },
+//                        ),
                         Box {
                             width = 60.px
                             height = Fill
