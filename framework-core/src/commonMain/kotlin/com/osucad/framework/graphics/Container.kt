@@ -5,6 +5,7 @@ package com.osucad.framework.graphics
 
 import com.osucad.framework.di.DependencyContainer
 import com.osucad.framework.di.MutableDependencyContainer
+import com.osucad.framework.graphics.effects.Effect
 import com.osucad.framework.graphics.layout.Constraints
 import com.osucad.framework.graphics.rendering.RenderGroup
 import com.osucad.framework.math.Color4
@@ -73,6 +74,13 @@ open class Container : Drawable() {
         }
         set(value) {
             children = [value]
+        }
+
+    override var effects: List<Effect>
+        get() = super.effects
+        set(value) {
+            super.effects = value
+            ownRenderGroup?.onStructureChanged()
         }
 
     override suspend fun loadAsyncComplete() {

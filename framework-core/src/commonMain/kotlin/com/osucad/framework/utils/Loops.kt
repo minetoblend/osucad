@@ -15,3 +15,12 @@ inline fun <T> List<T>.fastForEach(action: (T) -> Unit) {
         i++
     }
 }
+
+
+inline fun <T> List<T>.fastForEachReverse(action: (T) -> Unit) {
+    var i = size - 1
+    while (i >= 0) {
+        action(get(i))
+        i--
+    }
+}

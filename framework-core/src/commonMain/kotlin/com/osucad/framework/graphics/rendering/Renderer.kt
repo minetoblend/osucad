@@ -7,13 +7,16 @@ import com.osucad.framework.events.Event
 import com.osucad.framework.events.EventSource
 import com.osucad.framework.graphics.Container
 import com.osucad.framework.graphics.Drawable
+import com.osucad.framework.graphics.effects.Effect
 import com.osucad.framework.graphics.rendering.batching.BatchPipe
 import com.osucad.framework.graphics.rendering.pipes.*
 import com.osucad.framework.graphics.rendering.shaders.GlobalUniforms
 import com.osucad.framework.graphics.rendering.shaders.Shader
+import com.osucad.framework.utils.fastForEach
+import com.osucad.framework.utils.fastForEachReverse
 import com.osucad.framework.utils.throwIfDisposed
 
-abstract class Renderer {
+abstract class Renderer(additionalPipes: List<RenderPipeKey<*>> = emptyList()) {
     abstract fun draw(geometry: Geometry, shader: Shader, topology: Topology, start: Int, count: Int)
 
     val renderStart: EventSource<Unit>
@@ -44,6 +47,8 @@ abstract class Renderer {
         +SpritePipe
         +RenderGroupPipe
         +SpriteTextPipe
+        for (pipe in additionalPipes)
+            +pipe
     }
 
 
@@ -70,21 +75,7 @@ abstract class Renderer {
         if (group.structureDidChange) {
             group.instructionSet.reset()
             batchPipe.begin(group.instructionSet)
-            group.root.walkAllChildren { child ->
-                if (!child.visible)
-                    return@walkAllChildren false
-
-                val nested = (child as? Container)?.ownRenderGroup
-                if (nested != null && nested != group) {
-                    batchPipe.breakBatch(group.instructionSet)
-                    group.instructionSet += RenderGroupInstruction(nested)
-                    false
-                } else {
-                    pipeOf(child)?.addRenderable(child, group.instructionSet)
-                    true
-                }
-            }
-
+            collectRenderablesRecursive(group.root, group, batchPipe)
             batchPipe.breakBatch(group.instructionSet)
             group.structureDidChange = false
         } else {
@@ -102,23 +93,44 @@ abstract class Renderer {
         }
     }
 
+    private fun collectRenderablesRecursive(drawable: Drawable, group: RenderGroup, batchPipe: BatchPipe) {
+        if (!drawable.visible)
+            return
+
+        val nested = (drawable as? Container)?.ownRenderGroup
+        if (nested != null && nested != group) {
+            batchPipe.breakBatch(group.instructionSet)
+            group.instructionSet += RenderGroupInstruction(nested)
+        } else {
+            pushEffects(drawable, group.instructionSet)
+            pipeOf(drawable)?.addRenderable(drawable, group.instructionSet)
+            if (drawable is Container) {
+                drawable.children.fastForEach { child ->
+                    collectRenderablesRecursive(child, group, batchPipe)
+                }
+            }
+
+            popEffects(drawable, group.instructionSet)
+        }
+    }
+
+    private fun pushEffects(drawable: Drawable, instructionSet: InstructionSet) {
+        drawable.effects.fastForEach { effect ->
+            effectPipeOf(effect).push(effect, drawable, instructionSet)
+        }
+    }
+
+    private fun popEffects(drawable: Drawable, instructionSet: InstructionSet) {
+        drawable.effects.fastForEachReverse { effect ->
+            effectPipeOf(effect).pop(effect, drawable, instructionSet)
+        }
+    }
+
     @Suppress("UNCHECKED_CAST")
     private fun pipeOf(drawable: Drawable): DrawablePipe<Drawable>? =
         pipes[drawable.renderPipe ?: return null] as DrawablePipe<Drawable>
-}
 
-private inline fun Container.walkAllChildren(block: (Drawable) -> Boolean) {
-    val stack = ArrayDeque<Drawable>()
-    stack.addLast(this)
-
-    while (stack.isNotEmpty()) {
-        val current = stack.removeLast()
-        val visitChildren = block(current)
-
-        if (!visitChildren || current !is Container)
-            continue
-
-        for (i in current.children.indices.reversed())
-            stack.addLast(current.children[i])
-    }
+    @Suppress("UNCHECKED_CAST")
+    private fun effectPipeOf(effect: Effect): EffectPipe<Effect> =
+        pipes[effect.pipe] as EffectPipe<Effect>
 }

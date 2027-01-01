@@ -9,6 +9,7 @@ import com.osucad.framework.di.dependencyKeyOf
 import com.osucad.framework.di.find
 import com.osucad.framework.events.Event
 import com.osucad.framework.events.EventSource
+import com.osucad.framework.graphics.effects.Effect
 import com.osucad.framework.graphics.layout.LayoutNode
 import com.osucad.framework.graphics.layout.LayoutSize
 import com.osucad.framework.graphics.rendering.RenderGroup
@@ -122,6 +123,11 @@ abstract class Drawable : LayoutNode(), Disposable {
     val coroutineScope: CoroutineScope
         get() = _coroutineScope ?: createCoroutineScope().also { _coroutineScope = it }
 
+    open var effects: List<Effect> = emptyList()
+        set(value) {
+            field = value
+            renderGroup?.onStructureChanged()
+        }
 
     private fun createCoroutineScope(): CoroutineScope {
         val dependencies = dependencies ?: error("cannot use coroutineScope before load")
