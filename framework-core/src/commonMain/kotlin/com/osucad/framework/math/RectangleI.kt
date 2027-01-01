@@ -19,6 +19,27 @@ data class RectangleI(
     val right: Int get() = x + width
     val bottom: Int get() = y + height
 
+    fun padded(padding: Int): RectangleI = RectangleI(
+        x = x - padding,
+        y = y - padding,
+        width = width + padding * 2,
+        height = height + padding * 2,
+    )
+
+    fun growToFit(other: RectangleI): RectangleI {
+        val minX = minOf(x, other.x)
+        val minY = minOf(y, other.y)
+        val maxX = maxOf(right, other.right)
+        val maxY = maxOf(bottom, other.bottom)
+
+        return RectangleI(
+            x = minX,
+            y = minY,
+            width = maxX - minX,
+            height = maxY - minY,
+        )
+    }
+
     operator fun contains(v: Vector2I): Boolean =
         v.x in left until right && v.y in top until bottom
 

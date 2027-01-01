@@ -6,6 +6,7 @@ package com.osucad.framework.graphics.rendering.textures
 import com.osucad.framework.events.Event
 import com.osucad.framework.events.EventSource
 import com.osucad.framework.graphics.rendering.NativeBuffer
+import com.osucad.framework.math.RectangleI
 import com.osucad.framework.math.Vector2I
 import com.osucad.framework.utils.Disposable
 import com.osucad.framework.utils.throwIfDisposed
@@ -31,7 +32,7 @@ sealed class TextureSource(
     var version: Int = 0
         private set
 
-    fun invalidate() {
+    open fun invalidate() {
         version++
     }
 
@@ -85,7 +86,21 @@ sealed class TextureSource(
             require(data.byteSize == width * height * 4)
         }
 
+        var invalidatedRect: RectangleI? = null
+            internal set
+
+        var invalidatedSince = 0
+            private set
+
         override val size = Vector2I(width, height)
+
+        fun invalidate(rect: RectangleI) {
+            if (invalidatedRect == null)
+                invalidatedSince = version
+            super.invalidate()
+            invalidatedRect = invalidatedRect?.growToFit(rect) ?: rect
+        }
+
+        override fun invalidate() = invalidate(RectangleI(0, 0, width, height))
     }
 }
-

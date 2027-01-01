@@ -7,6 +7,7 @@ import com.osucad.framework.graphics.rendering.textures.AddressMode
 import com.osucad.framework.graphics.rendering.textures.TextureFilter
 import com.osucad.framework.graphics.rendering.textures.TextureSource
 import com.osucad.framework.graphics.rendering.textures.TextureStyle
+import com.osucad.framework.math.RectangleI
 import com.osucad.framework.utils.Disposable
 import com.osucad.framework.utils.throwIfDisposed
 import js.typedarrays.Uint8Array
@@ -45,7 +46,7 @@ class GlTextureSystem(
         return entries.getOrPut(source) {
             TextureEntry(
                 glTexture = gl.createTexture(),
-                version = -1
+                version = -1,
             ).also {
                 source.onDispose += ::onSourceDisposed
             }
@@ -61,8 +62,43 @@ class GlTextureSystem(
             is TextureSource.Bitmap -> {
                 gl.texImage2D(TEXTURE_2D, 0, RGBA8, RGBA, UNSIGNED_BYTE, source.bitmap.image)
             }
+
             is TextureSource.Buffer -> {
-                gl.texImage2D(TEXTURE_2D, 0, RGBA8, source.width, source.height, 0, RGBA, UNSIGNED_BYTE, Uint8Array(source.data.arrayBuffer))
+                val rect = source.invalidatedRect
+                if (rect == null || entry.version < source.invalidatedSince)
+                {
+                    gl.texImage2D(
+                        TEXTURE_2D,
+                        0,
+                        RGBA8,
+                        source.width,
+                        source.height,
+                        0,
+                        RGBA,
+                        UNSIGNED_BYTE,
+                        Uint8Array(source.data.arrayBuffer),
+                    )
+                } else {
+                    gl.pixelStorei(UNPACK_ROW_LENGTH, source.width)
+                    gl.pixelStorei(UNPACK_SKIP_PIXELS, rect.x)
+                    gl.pixelStorei(UNPACK_SKIP_ROWS, rect.y)
+                    gl.texSubImage2D(
+                        TEXTURE_2D,
+                        0,
+                        rect.x,
+                        rect.y,
+                        rect.width,
+                        rect.height,
+                        RGBA,
+                        UNSIGNED_BYTE,
+                        Uint8Array(source.data.arrayBuffer),
+                    )
+                    gl.pixelStorei(UNPACK_ROW_LENGTH, 0)
+                    gl.pixelStorei(UNPACK_SKIP_PIXELS, 0)
+                    gl.pixelStorei(UNPACK_SKIP_ROWS, 0)
+                }
+
+                source.invalidatedRect = null
             }
         }
         entry.version = source.version
@@ -109,13 +145,13 @@ class GlTextureSystem(
 
         isDisposed = true
 
-        for ((source, entry) in entries) {
+        for ([source, entry] in entries) {
             source.onDispose -= ::onSourceDisposed
             gl.deleteTexture(entry.glTexture)
         }
         entries.clear()
 
-        for ((_, sampler) in samplers)
+        for ([_, sampler] in samplers)
             gl.deleteSampler(sampler)
         samplers.clear()
     }

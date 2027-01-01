@@ -7,9 +7,14 @@ data class Vector2I(
     val x: Int,
     val y: Int
 ) {
+    constructor(xy: Int) : this(xy, xy)
+
+    operator fun plus(other: Vector2I) = Vector2I(x + other.x, y + other.y)
+    operator fun minus(other: Vector2I) = Vector2I(x - other.x, y - other.y)
+
+    fun toVector2() = Vector2(x, y)
+
     companion object {
         val Zero = Vector2I(0, 0)
     }
-
-    fun toVector2() = Vector2(x, y)
 }
