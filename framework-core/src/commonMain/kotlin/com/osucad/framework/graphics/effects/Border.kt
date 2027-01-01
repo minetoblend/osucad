@@ -8,6 +8,7 @@ import com.osucad.framework.graphics.rendering.Renderer
 import com.osucad.framework.graphics.rendering.batching.BatchPipe
 import com.osucad.framework.graphics.rendering.batching.BatchableSprite
 import com.osucad.framework.graphics.rendering.batching.MaskingInfo
+import com.osucad.framework.graphics.rendering.batching.createMaskingInfo
 import com.osucad.framework.graphics.rendering.pipes.EffectPipe
 import com.osucad.framework.graphics.rendering.pipes.InstructionSet
 import com.osucad.framework.graphics.rendering.pipes.RenderPipeKey
@@ -46,18 +47,7 @@ class BorderPipe(private val renderer: Renderer) : EffectPipe<Border> {
         drawable: Drawable,
         instructionSet: InstructionSet
     ) {
-        val drawSize = drawable.drawSize
-        val outline = effect.shape.createOutline(drawSize)
-
-        if (outline !is Outline.Rounded) error("Only rounded outlines are supported")
-
-        val maskingInfo = MaskingInfo(
-            matrix = drawable.groupTransform,
-            width = drawSize.x,
-            height = drawSize.y,
-            radius = outline.radius,
-            borderWidth = effect.width,
-        )
+        val maskingInfo = createMaskingInfo(drawable, effect.shape, effect.width)
 
         val batchable = batchableSprites.getOrPut(drawable) {
             BatchableSprite(
@@ -91,18 +81,7 @@ class BorderPipe(private val renderer: Renderer) : EffectPipe<Border> {
 
         val index = batchable.maskIndex
 
-        val drawSize = drawable.drawSize
-        val outline = effect.shape.createOutline(drawSize)
-
-        if (outline !is Outline.Rounded) error("Only rounded outlines are supported")
-
-        val maskingInfo = MaskingInfo(
-            matrix = drawable.groupTransform,
-            width = drawSize.x,
-            height = drawSize.y,
-            radius = outline.radius,
-            borderWidth = effect.width,
-        )
+        val maskingInfo = createMaskingInfo(drawable, effect.shape, effect.width)
 
         renderer.pipes[BatchPipe].updateMask(index, maskingInfo, instructionSet)
     }

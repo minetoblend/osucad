@@ -7,15 +7,17 @@ import com.osucad.framework.graphics.Drawable
 import com.osucad.framework.graphics.rendering.Renderer
 import com.osucad.framework.graphics.rendering.batching.BatchPipe
 import com.osucad.framework.graphics.rendering.batching.MaskingInfo
+import com.osucad.framework.graphics.rendering.batching.createMaskingInfo
 import com.osucad.framework.graphics.rendering.pipes.EffectPipe
 import com.osucad.framework.graphics.rendering.pipes.InstructionSet
 import com.osucad.framework.graphics.rendering.pipes.RenderPipeKey
 import com.osucad.framework.graphics.shapes.Outline
 import com.osucad.framework.graphics.shapes.Shape
+import com.osucad.framework.graphics.shapes.SquareShape
 
 /** Masks a drawable to a given [Shape]. */
 class Clip(
-    val shape: Shape,
+    val shape: Shape = SquareShape,
 ) : Effect {
     override val pipe get() = ClipPipe
 }
@@ -30,18 +32,7 @@ class ClipPipe(private val renderer: Renderer) : EffectPipe<Clip> {
         drawable: Drawable,
         instructionSet: InstructionSet
     ) {
-        val drawSize = drawable.drawSize
-        val outline = effect.shape.createOutline(drawSize)
-
-        if (outline !is Outline.Rounded) error("Only rounded outlines are supported")
-
-        val maskingInfo = MaskingInfo(
-            matrix = drawable.groupTransform,
-            width = drawSize.x,
-            height = drawSize.y,
-            radius = outline.radius,
-            borderWidth = 0f,
-        )
+        val maskingInfo = createMaskingInfo(drawable, effect.shape)
 
         if (drawable !in maskingIndices)
             drawable.onDispose += ::forgetDrawable
@@ -68,18 +59,7 @@ class ClipPipe(private val renderer: Renderer) : EffectPipe<Clip> {
     ) {
         val index = maskingIndices[drawable] ?: return
 
-        val drawSize = drawable.drawSize
-        val outline = effect.shape.createOutline(drawSize)
-
-        if (outline !is Outline.Rounded) error("Only rounded outlines are supported")
-
-        val maskingInfo = MaskingInfo(
-            matrix = drawable.groupTransform,
-            width = drawSize.x,
-            height = drawSize.y,
-            radius = outline.radius,
-            borderWidth = 0f,
-        )
+        val maskingInfo = createMaskingInfo(drawable, effect.shape)
 
         renderer.pipes[BatchPipe].updateMask(index, maskingInfo, instructionSet)
     }

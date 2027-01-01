@@ -12,10 +12,16 @@ interface Shape {
 
 /** The outline of a [Shape] for one specific size. */
 sealed interface Outline {
+    data class Square(val size: Vector2) : Outline
+
     data class Rounded(
         val size: Vector2,
         val radius: Float
     ) : Outline
+}
+
+object SquareShape : Shape {
+    override fun createOutline(size: Vector2): Outline = Outline.Square(size)
 }
 
 data class RoundedCornerShape(

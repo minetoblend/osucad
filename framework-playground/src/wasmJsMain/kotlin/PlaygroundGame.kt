@@ -3,6 +3,7 @@
 
 import com.osucad.framework.Game
 import com.osucad.framework.graphics.*
+import com.osucad.framework.graphics.effects.Background
 import com.osucad.framework.graphics.effects.Border
 import com.osucad.framework.graphics.effects.Clip
 import com.osucad.framework.graphics.layout.LayoutSize
@@ -16,6 +17,7 @@ import com.osucad.framework.graphics.text.annotatedString
 import com.osucad.framework.math.Color4
 import com.osucad.framework.math.Vector2
 import js.typedarrays.Int8Array
+import web.gl.RED
 import web.http.arrayBuffer
 import web.http.fetch
 
@@ -77,7 +79,11 @@ class PlaygroundGame : Game() {
                         },
                         Column {
                             width = Fill
-                            effects = [Clip(RoundedCornerShape(25f)), Border(RoundedCornerShape(25f), 10f, Yellow)]
+                            effects = [
+                                Clip(RoundedCornerShape(25f)),
+                                Background(Green),
+                                Border(RoundedCornerShape(25f), 10f, Yellow),
+                            ]
 
                             children = [12f, 14f, 16f, 24f, 256f].map { size ->
                                 SpriteText {
@@ -94,7 +100,8 @@ class PlaygroundGame : Game() {
                                 width = 300.px
                                 textAlign = Center
                                 font = NunitoSans.Regular
-                                text = "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum."
+                                text =
+                                    "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum."
                             }
                         },
 //                        PlayfieldAdjustmentContainer(

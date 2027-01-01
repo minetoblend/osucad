@@ -7,6 +7,7 @@ import com.osucad.framework.events.Event
 import com.osucad.framework.events.EventSource
 import com.osucad.framework.graphics.Container
 import com.osucad.framework.graphics.Drawable
+import com.osucad.framework.graphics.effects.BackgroundPipe
 import com.osucad.framework.graphics.effects.BorderPipe
 import com.osucad.framework.graphics.effects.ClipPipe
 import com.osucad.framework.graphics.effects.Effect
@@ -51,6 +52,7 @@ abstract class Renderer(additionalPipes: List<RenderPipeKey<*>> = emptyList()) {
         +SpriteTextPipe
         +ClipPipe
         +BorderPipe
+        +BackgroundPipe
         for (pipe in additionalPipes)
             +pipe
     }
