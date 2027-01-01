@@ -39,7 +39,7 @@ interface Arrangement {
 
     companion object {
         val Start: Arrangement = SpacedBy(0f, Alignment.Start)
-        val Center: Arrangement = SpacedBy(0f, Alignment.Middle)
+        val Center: Arrangement = SpacedBy(0f, Alignment.Center)
         val End: Arrangement = SpacedBy(0f, Alignment.End)
 
         fun spacedBy(spacing: Float, alignment: Alignment = Alignment.Start): Arrangement = SpacedBy(spacing, alignment)
@@ -48,7 +48,7 @@ interface Arrangement {
 
 enum class Alignment(private val fraction: Float) {
     Start(0f),
-    Middle(0.5f),
+    Center(0.5f),
     End(1f);
 
     fun offset(free: Float) = free * fraction

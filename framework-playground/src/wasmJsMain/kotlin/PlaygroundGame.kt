@@ -8,7 +8,6 @@ import com.osucad.framework.graphics.layout.px
 import com.osucad.framework.graphics.text.FontManager
 import com.osucad.framework.graphics.text.FontSpec
 import com.osucad.framework.graphics.text.FontWeight
-import com.osucad.framework.graphics.text.SpanStyle
 import com.osucad.framework.graphics.text.SpriteText
 import com.osucad.framework.graphics.text.annotatedString
 import com.osucad.framework.math.Color4
@@ -75,7 +74,6 @@ class PlaygroundGame : Game() {
                         },
                         Column {
                             width = Fill
-                            height = 80.px
 
                             children = [12f, 14f, 16f, 24f, 256f].map { size ->
                                 SpriteText {
@@ -88,6 +86,11 @@ class PlaygroundGame : Game() {
                                     font = NunitoSans.Regular
                                     fontSize = size
                                 }
+                            } + SpriteText {
+                                width = 300.px
+                                textAlign = Center
+                                font = NunitoSans.Regular
+                                text = "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum."
                             }
                         },
 //                        PlayfieldAdjustmentContainer(

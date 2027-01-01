@@ -3,6 +3,7 @@
 
 package com.osucad.framework.graphics.text
 
+import com.osucad.framework.graphics.layout.Alignment
 import com.osucad.framework.graphics.text.SpriteText.PlacedGlyph
 import com.osucad.framework.math.Color4
 import com.osucad.framework.math.Vector2
@@ -31,6 +32,8 @@ internal class TextLayout(
             spec: FontSpec?,
             fontSize: Float,
             text: CharSequence,
+            alignment: Alignment,
+            minWidth: Float,
             maxWidth: Float,
         ): TextLayout {
             val glyphs = mutableListOf<PlacedGlyph>()
@@ -90,6 +93,8 @@ internal class TextLayout(
 
             lines += currentLine
 
+            val totalWidth = maxOf(lines.maxOf { it.nonWhiteSpaceWidth }, minWidth)
+
             var y = 0f
             for (line in lines) {
                 if (line.isEmpty()) {
@@ -99,12 +104,14 @@ internal class TextLayout(
 
                 val baseLine = y - line.ascent
 
+                val offset = alignment.offset((totalWidth - line.nonWhiteSpaceWidth))
+
                 for ((val glyph, val x: Float, val style) in line.glyphs) {
                     if (glyph.texture == null) continue
 
                     glyphs += PlacedGlyph(
                         texture = glyph.texture,
-                        x = x + glyph.offset.x * style.size,
+                        x = offset + x + glyph.offset.x * style.size,
                         y = baseLine + glyph.offset.y * style.size,
                         width = glyph.size.x * style.size,
                         height = glyph.size.y * style.size,

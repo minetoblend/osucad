@@ -422,7 +422,7 @@ class LayoutTest {
             arrangedPositions(Arrangement.spacedBy(10f, alignment), 60f, 60f, 60f)
 
         assertEquals([0f, 70f, 140f], positions(Alignment.Start))
-        assertEquals([50f, 120f, 190f], positions(Alignment.Middle))
+        assertEquals([50f, 120f, 190f], positions(Alignment.Center))
         assertEquals([100f, 170f, 240f], positions(Alignment.End))
     }
 
@@ -512,7 +512,7 @@ class LayoutTest {
         }
 
         assertEquals([Vector2(0f, 0f), Vector2(50f, 0f)], positions(Alignment.Start))
-        assertEquals([Vector2(0f, 90f), Vector2(50f, 70f)], positions(Alignment.Middle))
+        assertEquals([Vector2(0f, 90f), Vector2(50f, 70f)], positions(Alignment.Center))
         assertEquals([Vector2(0f, 180f), Vector2(50f, 140f)], positions(Alignment.End))
     }
 
@@ -529,7 +529,7 @@ class LayoutTest {
         }
 
         assertEquals([Vector2(0f, 0f), Vector2(0f, 50f)], positions(Alignment.Start))
-        assertEquals([Vector2(90f, 0f), Vector2(70f, 50f)], positions(Alignment.Middle))
+        assertEquals([Vector2(90f, 0f), Vector2(70f, 50f)], positions(Alignment.Center))
         assertEquals([Vector2(180f, 0f), Vector2(140f, 50f)], positions(Alignment.End))
     }
 
@@ -537,7 +537,7 @@ class LayoutTest {
     fun childrenLargerThanTheRowStickOutWhenAligned() {
         val row = Row {
             height = Fixed(200f)
-            verticalAlignment = Alignment.Middle
+            verticalAlignment = Alignment.Center
             children = [node(50f, 240f)]
         }
         row.measure(Constraints(maxWidth = 300f, maxHeight = 200f))
@@ -554,7 +554,7 @@ class LayoutTest {
         val child = node(50f, 20f).apply { margin = Insets(top = 10f) }
         val row = Row {
             height = Fixed(200f)
-            verticalAlignment = Alignment.Middle
+            verticalAlignment = Alignment.Center
             children = [child]
         }
 

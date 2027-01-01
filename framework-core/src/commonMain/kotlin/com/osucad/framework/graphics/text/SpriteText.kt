@@ -4,6 +4,7 @@
 package com.osucad.framework.graphics.text
 
 import com.osucad.framework.graphics.Drawable
+import com.osucad.framework.graphics.layout.Alignment
 import com.osucad.framework.graphics.layout.Constraints
 import com.osucad.framework.graphics.rendering.pipes.SpriteTextPipe
 import com.osucad.framework.graphics.rendering.textures.Texture
@@ -43,12 +44,21 @@ open class SpriteText(
             invalidate(RenderPipe)
         }
 
+    var textAlign: Alignment = Alignment.Start
+        set(value) {
+            if (field == value) return
+            field = value
+            requestLayout()
+            invalidate(RenderPipe)
+        }
+
     internal var layout: TextLayout = Empty
         private set
 
 
     override fun measureContent(constraints: Constraints): Vector2 {
-        layout = TextLayout.create(fontManager, font, fontSize, text, constraints.maxWidth)
+        layout =
+            TextLayout.create(fontManager, font, fontSize, text, textAlign, constraints.minWidth, constraints.maxWidth)
 
         return layout.size
     }
@@ -56,7 +66,14 @@ open class SpriteText(
     internal fun glyphDrawQuad(glyph: PlacedGlyph) =
         groupTransform.transformRect(Rectangle(glyph.x, glyph.y, glyph.width, glyph.height))
 
-    internal class PlacedGlyph(val texture: Texture, val x: Float, val y: Float, val width: Float, val height: Float, val color: Color4)
+    internal class PlacedGlyph(
+        val texture: Texture,
+        val x: Float,
+        val y: Float,
+        val width: Float,
+        val height: Float,
+        val color: Color4
+    )
 
     companion object {
         inline operator fun invoke(init: SpriteText.() -> Unit) = SpriteText().apply(init)

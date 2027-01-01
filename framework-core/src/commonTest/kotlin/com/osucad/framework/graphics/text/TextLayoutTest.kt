@@ -3,6 +3,7 @@
 
 package com.osucad.framework.graphics.text
 
+import com.osucad.framework.graphics.layout.Alignment
 import com.osucad.framework.graphics.rendering.textures.PixelBuffer
 import com.osucad.framework.math.Vector2
 import com.osucad.framework.utils.Option
@@ -151,8 +152,8 @@ class TextLayoutTest {
             append("c")
         }
 
-        assertEquals(3, TextLayout.create(fontManager, null, 1f, text, 99f).glyphs.size)
-        assertEquals(0, TextLayout.create(fontManager, null, 1f, "abc", 99f).glyphs.size)
+        assertEquals(3, layout(text, maxWidth = 99f, font = null).glyphs.size)
+        assertEquals(0, layout("abc", maxWidth = 99f, font = null).glyphs.size)
     }
 
     @Test
@@ -167,14 +168,48 @@ class TextLayoutTest {
 
     @Test
     fun testFontThatIsNotLoaded() {
-        val layout = TextLayout.create(fontManager, FontSpec("Missing", FontWeight.Regular), 1f, "Hello", 10f)
+        val layout = layout("Hello", maxWidth = 10f, font = FontSpec("Missing", FontWeight.Regular))
 
         assertEquals(Vector2.Zero, layout.size)
         assertEquals(0, layout.glyphs.size)
     }
 
-    private fun layout(text: CharSequence, maxWidth: Float, fontSize: Float = 1f) =
-        TextLayout.create(fontManager, spec, fontSize, text, maxWidth)
+    @Test
+    fun testAlignsToWidestLine() {
+        // the space after aaaa is at the end of its line, so it doesn't count
+        fun positions(alignment: Alignment) =
+            layout("aaaa bb", maxWidth = 5f, alignment = alignment).glyphs.map { it.x }
+
+        assertEquals(listOf(0f, 1f, 2f, 3f, 0f, 1f), positions(Alignment.Start))
+        assertEquals(listOf(0f, 1f, 2f, 3f, 1f, 2f), positions(Alignment.Center))
+        assertEquals(listOf(0f, 1f, 2f, 3f, 2f, 3f), positions(Alignment.End))
+    }
+
+    @Test
+    fun testAlignsToMinWidth() {
+        fun positions(alignment: Alignment) =
+            layout("aa", minWidth = 10f, maxWidth = 10f, alignment = alignment).glyphs.map { it.x }
+
+        assertEquals(listOf(0f, 1f), positions(Alignment.Start))
+        assertEquals(listOf(4f, 5f), positions(Alignment.Center))
+        assertEquals(listOf(8f, 9f), positions(Alignment.End))
+    }
+
+    @Test
+    fun testSpacesPastMinWidthDoNotAffectAlignment() {
+        val layout = layout("aaaaa bb", minWidth = 5f, maxWidth = 5f, alignment = Alignment.End)
+
+        assertEquals(listOf(0f, 1f, 2f, 3f, 4f, 3f, 4f), layout.glyphs.map { it.x })
+    }
+
+    private fun layout(
+        text: CharSequence,
+        maxWidth: Float,
+        fontSize: Float = 1f,
+        font: FontSpec? = spec,
+        alignment: Alignment = Alignment.Start,
+        minWidth: Float = 0f,
+    ) = TextLayout.create(fontManager, font, fontSize, text, alignment, minWidth, maxWidth)
 
     private fun assertLines(text: String, maxWidth: Float, vararg expected: String) {
         val layout = layout(text, maxWidth)
