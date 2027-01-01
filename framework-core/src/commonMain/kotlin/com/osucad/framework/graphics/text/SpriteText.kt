@@ -42,36 +42,14 @@ open class SpriteText(
             invalidate(RenderPipe)
         }
 
-    internal val glyphs: List<PlacedGlyph>
-        field = mutableListOf<PlacedGlyph>()
+    internal var layout: TextLayout = Empty
+        private set
 
 
     override fun measureContent(constraints: Constraints): Vector2 {
-        glyphs.clear()
+        layout = TextLayout.create(fontManager, font, fontSize, text, constraints.maxWidth)
 
-        val font = font ?: return Zero
-        val fontInstance = fontManager.getFont(font) ?: return Zero
-
-        var x = 0f
-        val baseLine = -fontInstance.metrics.ascent * fontSize
-
-        text.forEachCodePoint { codePoint ->
-            val glyph = fontManager.getGlyph(font, codePoint)
-
-            if (glyph.texture != null) {
-                glyphs += PlacedGlyph(
-                    texture = glyph.texture,
-                    x = x + glyph.offset.x * fontSize,
-                    y = baseLine + glyph.offset.y * fontSize,
-                    width = glyph.size.x * fontSize,
-                    height = glyph.size.y * fontSize,
-                )
-            }
-
-            x += glyph.advance * fontSize
-        }
-
-        return Vector2(x, (fontInstance.metrics.descent - fontInstance.metrics.ascent) * fontSize)
+        return layout.size
     }
 
     internal fun glyphDrawQuad(glyph: PlacedGlyph) =

@@ -22,7 +22,7 @@ class SpriteTextPipe(private val renderer: Renderer) : DrawablePipe<SpriteText> 
         val sprites = getBatchableSprites(drawable)
 
         sprites.clear()
-        sprites += drawable.glyphs.map {
+        sprites += drawable.layout.glyphs.map {
             val drawQuad = drawable.glyphDrawQuad(it)
 
             BatchableSprite(
@@ -41,8 +41,9 @@ class SpriteTextPipe(private val renderer: Renderer) : DrawablePipe<SpriteText> 
     override fun updateRenderable(drawable: SpriteText) {
         val sprites = getBatchableSprites(drawable)
 
-        for (i in drawable.glyphs.indices) {
-            val glyph = drawable.glyphs[i]
+        val glyphs = drawable.layout.glyphs
+        for (i in glyphs.indices) {
+            val glyph = glyphs[i]
             val sprite = sprites[i]
             sprite.apply {
                 quad = drawable.glyphDrawQuad(glyph)
@@ -57,7 +58,7 @@ class SpriteTextPipe(private val renderer: Renderer) : DrawablePipe<SpriteText> 
 
     override fun validateRenderable(drawable: SpriteText): Boolean {
         val sprites = getBatchableSprites(drawable)
-        val glyphs = drawable.glyphs
+        val glyphs = drawable.layout.glyphs
 
         return glyphs.size != sprites.size ||
                 glyphs.indices.any { glyphs[it].texture.source !in sprites[it].batch.textures }

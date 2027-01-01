@@ -1,0 +1,137 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// SPDX-FileCopyrightText: 2027 Marvin Schürz
+
+package com.osucad.framework.graphics.text
+
+import com.osucad.framework.graphics.rendering.textures.PixelBuffer
+import com.osucad.framework.math.Vector2
+import com.osucad.framework.utils.Option
+import com.osucad.framework.utils.Some
+import kotlin.math.roundToInt
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.text.unicode.CodePoint
+
+class TextLayoutTest {
+    private val spec = FontSpec("Test", FontWeight.Regular)
+    private val fontManager = FontManager(MonospaceFontLoader()).apply { loadFont(spec, ByteArray(0)) }
+
+    @Test
+    fun testSingleLine() {
+        assertLines("Hello", maxWidth = 99f, "Hello")
+        assertLines("Hello world", maxWidth = Float.POSITIVE_INFINITY, "Hello world")
+    }
+
+    @Test
+    fun testEmptyTextHasOneLine() {
+        assertLines("", maxWidth = 5f, "")
+    }
+
+    @Test
+    fun testNewLineCharacters() {
+        assertLines("a\nbc", maxWidth = 9f, "a", "bc")
+        assertLines("a\n\nb", maxWidth = 9f, "a", "", "b")
+        assertLines("a\n", maxWidth = 9f, "a", "")
+    }
+
+    @Test
+    fun testWrapsAtSpaces() {
+        assertLines("Hello world", maxWidth = 7f, "Hello", "world")
+        assertLines("aa bb cc", maxWidth = 5f, "aa bb", "cc")
+    }
+
+    @Test
+    fun testSpacesAtLineEndTakeNoSpace() {
+        assertLines("Hello world", maxWidth = 5f, "Hello", "world")
+        assertLines("a   b", maxWidth = 2f, "a", "b")
+        assertEquals(Vector2(5f, 1f), layout("Hello  ", maxWidth = 9f).size)
+    }
+
+    @Test
+    fun testBreaksInsideOfLongWords() {
+        assertLines("abcdefgh", maxWidth = 3f, "abc", "def", "gh")
+        assertLines(" longword", maxWidth = 4f, "", "long", "word")
+    }
+
+    @Test
+    fun testWordThatFillsNextLineIsBrokenAgain() {
+        // moving the word down only makes room for 2 characters, which isn't enough for the wide one
+        assertLines("I abcdeW", maxWidth = 7f, "I", "abcde", "W")
+    }
+
+    @Test
+    fun testAlwaysHasOneGlyphPerLine() {
+        assertLines("abc", maxWidth = 0f, "a", "b", "c")
+        assertLines("世界。", maxWidth = 1f, "世", "界", "。")
+    }
+
+    @Test
+    fun testWrapsBetweenJapaneseCharacters() {
+        assertLines("こんにちは世界", maxWidth = 5f, "こんにちは", "世界")
+        assertLines("Hello世界", maxWidth = 6f, "Hello世", "界")
+        assertLines("Hello世界", maxWidth = 5f, "Hello", "世界")
+    }
+
+    @Test
+    fun testJapanesePunctuationStaysWithItsText() {
+        assertLines("こん世界。", maxWidth = 4f, "こん世", "界。")
+        assertLines("こんにちは、世界。", maxWidth = 5f, "こんにち", "は、世界。")
+        assertLines("あい「世界」", maxWidth = 3f, "あい", "「世", "界」")
+    }
+
+    @Test
+    fun testGlyphsScaleWithFontSize() {
+        val layout = layout("ab cd", maxWidth = 40f, fontSize = 20f)
+
+        assertEquals(Vector2(40f, 40f), layout.size)
+        assertEquals(listOf(0f, 20f, 0f, 20f), layout.glyphs.map { it.x })
+        assertEquals(listOf(0f, 0f, 20f, 20f), layout.glyphs.map { it.y })
+    }
+
+    @Test
+    fun testFontThatIsNotLoaded() {
+        val layout = TextLayout.create(fontManager, FontSpec("Missing", FontWeight.Regular), 1f, "Hello", 10f)
+
+        assertEquals(Vector2.Zero, layout.size)
+        assertEquals(0, layout.glyphs.size)
+    }
+
+    private fun layout(text: String, maxWidth: Float, fontSize: Float = 1f) =
+        TextLayout.create(fontManager, spec, fontSize, text, maxWidth)
+
+    private fun assertLines(text: String, maxWidth: Float, vararg expected: String) {
+        val layout = layout(text, maxWidth)
+        val visibleCharacters = text.filter { it != ' ' && it != '\n' }
+        assertEquals(visibleCharacters.length, layout.glyphs.size, "amount of glyphs")
+
+        val lines = List(layout.size.y.roundToInt()) { StringBuilder() }
+        for ([i, glyph] in layout.glyphs.withIndex()) {
+            val line = lines[glyph.y.roundToInt()]
+            // spaces don't have a glyph, but they leave a gap
+            while (line.sumOf { widthOf(it.code) } < glyph.x.roundToInt())
+                line.append(' ')
+            line.append(visibleCharacters[i])
+        }
+
+        assertEquals(expected.toList(), lines.map { it.toString() })
+        assertEquals(expected.maxOf { line -> line.sumOf { widthOf(it.code) } }, layout.size.x.roundToInt(), "width")
+    }
+
+    /** Every character takes up 1em, except for W with 3em. Lines are 1em high. */
+    private class MonospaceFontLoader : FontLoader {
+        override fun loadFont(data: ByteArray, weight: FontWeight) = object : FontInstance {
+            override val metrics = FontMetrics(top = -1f, ascent = -1f, descent = 0f, bottom = 0f, leading = 0f)
+
+            override fun rasterizeGlyph(codePoint: CodePoint): Option<RasterizedGlyph> = Some(
+                RasterizedGlyph(
+                    pixels = if (codePoint.code == ' '.code) null else PixelBuffer(1, 1, ByteArray(4)),
+                    size = Vector2(1f, 1f),
+                    offset = Vector2(0f, -1f),
+                    advance = widthOf(codePoint.code).toFloat(),
+                ),
+            )
+        }
+    }
+}
+
+private fun widthOf(codePoint: Int) = if (codePoint == 'W'.code) 3 else 1
