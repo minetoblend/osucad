@@ -13,6 +13,7 @@ import com.osucad.framework.math.Vector2
 import js.typedarrays.Int8Array
 import web.http.arrayBuffer
 import web.http.fetch
+import kotlin.time.Duration.Companion.seconds
 
 class PlaygroundGame : Game() {
     private suspend fun loadFont(name: String, url: String): FontSpec {
@@ -58,6 +59,10 @@ class PlaygroundGame : Game() {
                                     SpriteText().apply {
                                         text = "Hello, 世界"
                                         font = nunitoSans
+
+                                        scheduler.addDelayed(1.seconds, true) {
+                                            text += (('a'..'z')).random()
+                                        }
                                     },
                                 ]
                             },

@@ -3,6 +3,8 @@
 
 package com.osucad.framework.graphics.text
 
+import com.osucad.framework.graphics.rendering.textures.TextureAtlas
+import com.osucad.framework.utils.*
 import kotlin.text.unicode.CodePoint
 import kotlin.text.unicode.toCodePoint
 
@@ -11,23 +13,26 @@ class FontManager(private val loader: FontLoader) {
         val default by lazy { FontManager(SkiaFontLoader()) }
     }
 
+    private val textureAtlas = TextureAtlas()
+
     private val fonts = HashMap<FontSpec, FontInstance>()
     private val fallBacks = mutableListOf<FontSpec>()
-    private val glyphCache = HashMap<GlyphKey, Glyph>()
+    private val rawGlyphCache = HashMap<GlyphKey, Option<Glyph>>()
+    private val resolvedGlyphCache = HashMap<GlyphKey, Glyph>()
 
     fun getFont(spec: FontSpec): FontInstance? = fonts[spec]
 
     fun loadFont(spec: FontSpec, bytes: ByteArray): FontInstance {
         return fonts.getOrPut(spec) {
             loader.loadFont(bytes).also {
-                glyphCache.clear()
+                resolvedGlyphCache.clear()
             }
         }
     }
 
     fun getGlyph(spec: FontSpec, codePoint: CodePoint): Glyph {
         val key = GlyphKey(spec, codePoint)
-        return glyphCache.getOrPut(key) {
+        return resolvedGlyphCache.getOrPut(key) {
             resolveGlyph(spec, codePoint)
         }
     }
@@ -40,20 +45,32 @@ class FontManager(private val loader: FontLoader) {
     }
 
     private fun findGlyph(spec: FontSpec, codePoint: CodePoint): Glyph? {
-        var glyph = fonts[spec]?.rasterizeGlyph(codePoint)
-        if (glyph != null) return glyph
+        loadGlyph(spec, codePoint).ifSome { return it }
 
-        for (fallback in fallBacks) {
-            glyph = fonts[fallback]?.rasterizeGlyph(codePoint)
-            if (glyph != null)
-                return glyph
-        }
+        for (fallback in fallBacks)
+            loadGlyph(fallback, codePoint).ifSome { return it }
 
         return null
     }
 
+    private fun loadGlyph(spec: FontSpec, codePoint: CodePoint): Option<Glyph> {
+        val font = fonts[spec] ?: return None
+
+        return rawGlyphCache.getOrPut(GlyphKey(spec, codePoint)) {
+            font.rasterizeGlyph(codePoint)
+                .map { (val pixels, val size, val offset, val advance) ->
+                    Glyph(
+                        texture = pixels?.let { textureAtlas.add(it) },
+                        size = size,
+                        offset = offset,
+                        advance = advance,
+                    )
+                }
+        }
+    }
+
     fun addFallback(spec: FontSpec) {
-        glyphCache.clear()
+        resolvedGlyphCache.clear()
         if (spec !in fallBacks)
             fallBacks += spec
     }

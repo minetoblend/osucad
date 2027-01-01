@@ -3,6 +3,9 @@
 
 package com.osucad.framework.graphics.text
 
+import com.osucad.framework.graphics.rendering.textures.PixelBuffer
+import com.osucad.framework.math.Vector2
+import com.osucad.framework.utils.Option
 import kotlin.text.unicode.CodePoint
 
 // TODO: kerning
@@ -11,7 +14,15 @@ interface FontLoader {
 }
 
 interface FontInstance {
-    fun rasterizeGlyph(codePoint: CodePoint): Glyph?
+    fun rasterizeGlyph(codePoint: CodePoint): Option<RasterizedGlyph>
 
     val metrics: FontMetrics
 }
+
+data class RasterizedGlyph(
+    val pixels: PixelBuffer?,
+    val size: Vector2,
+    val offset: Vector2,
+    val advance: Float,
+)
+

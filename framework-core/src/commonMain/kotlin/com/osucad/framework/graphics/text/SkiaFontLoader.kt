@@ -3,10 +3,11 @@
 
 package com.osucad.framework.graphics.text
 
-import com.osucad.framework.graphics.rendering.NativeBuffer
-import com.osucad.framework.graphics.rendering.textures.Texture
-import com.osucad.framework.graphics.rendering.textures.TextureSource
+import com.osucad.framework.graphics.rendering.textures.PixelBuffer
 import com.osucad.framework.math.Vector2I
+import com.osucad.framework.utils.None
+import com.osucad.framework.utils.Option
+import com.osucad.framework.utils.Some
 import org.jetbrains.skia.*
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -27,19 +28,21 @@ internal class SkiaFontLoader : FontLoader {
 }
 
 private class SkiaFontInstance(private val font: Font) : FontInstance {
-    override fun rasterizeGlyph(codePoint: CodePoint): Glyph? {
+    override fun rasterizeGlyph(codePoint: CodePoint): Option<RasterizedGlyph> {
         val glyph = font.getUTF32Glyph(codePoint.code)
-        if (glyph == 0.toShort()) return null
+        if (glyph == 0.toShort()) return None
 
         val [bounds] = font.getBounds([glyph])
         val [advance] = font.getWidths([glyph])
 
         if (bounds.isEmpty) {
-            return Glyph(
-                texture = null,
-                size = Zero,
-                offset = Zero,
-                advance = advance / BASE_SIZE,
+            return Some(
+                RasterizedGlyph(
+                    pixels = null,
+                    size = Zero,
+                    offset = Zero,
+                    advance = advance / BASE_SIZE,
+                ),
             )
         }
 
@@ -56,29 +59,36 @@ private class SkiaFontInstance(private val font: Font) : FontInstance {
         bitmap.allocPixels(ImageInfo(size.x, size.y, ColorType.RGBA_8888, ColorAlphaType.PREMUL))
         val canvas = Canvas(bitmap)
 
-        canvas.drawString(
-            s = codePoint.toString(),
-            x = -offset.x.toFloat(),
-            y = -offset.y.toFloat(),
-            font = font,
-            paint = Paint().apply {
-                color = 0xFFFFFFFF.toInt()
-            },
-        )
+        val paint = Paint().apply { color = 0xFFFFFFFF.toInt() }
 
-        val pixels = checkNotNull(bitmap.readPixels())
-        val buffer = NativeBuffer(pixels.size)
-        for (i in pixels.indices)
-            buffer.setByte(i, pixels[i])
+        return try {
+            canvas.drawString(
+                s = codePoint.toString(),
+                x = -offset.x.toFloat(),
+                y = -offset.y.toFloat(),
+                font = font,
+                paint = paint,
+            )
 
-        val texture = Texture(TextureSource.Buffer(size.x, size.y, buffer))
+            val pixels = checkNotNull(bitmap.readPixels())
 
-        return Glyph(
-            texture = texture,
-            size = size.toVector2() / BASE_SIZE,
-            offset = offset.toVector2() / BASE_SIZE,
-            advance = advance / BASE_SIZE,
-        )
+            Some(
+                RasterizedGlyph(
+                    pixels = PixelBuffer(
+                        width = size.x,
+                        height = size.y,
+                        buffer = pixels,
+                    ),
+                    size = size.toVector2() / BASE_SIZE,
+                    offset = offset.toVector2() / BASE_SIZE,
+                    advance = advance / BASE_SIZE,
+                ),
+            )
+        } finally {
+            canvas.close()
+            bitmap.close()
+            paint.close()
+        }
     }
 
     override val metrics: FontMetrics = run {

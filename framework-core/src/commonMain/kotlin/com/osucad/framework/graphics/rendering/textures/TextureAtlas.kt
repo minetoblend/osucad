@@ -15,6 +15,9 @@ class TextureAtlas(
 ) {
     private val pages = mutableListOf<Page>()
 
+    fun add(pixels: PixelBuffer): Texture =
+        add(pixels.width, pixels.height, pixels.buffer)
+
     fun add(width: Int, height: Int, pixels: ByteArray): Texture {
         require(pixels.size == width * height * 4) { "Incorrectly sized pixels array (${pixels.size} vs $width * $height * 4)" }
 
