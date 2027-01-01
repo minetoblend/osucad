@@ -81,7 +81,7 @@ internal class TextLayout(
 
                 val glyph = fontManager.getGlyph(resolvedSpec, codePoint)
 
-                while (!currentLine.canFit(glyph, style, maxWidth)) {
+                while (!currentLine.canFit(glyph, codePoint, style, maxWidth)) {
                     val lastWord = currentLine.removeLastWord(codePoint)
                     beginNewLine()
                     for (it in lastWord)
@@ -157,8 +157,10 @@ internal class TextLayout(
             val descent: Float get() = if (glyphs.isEmpty()) 0f else glyphs.maxOf { it.descent }
 
             fun add(codePoint: CodePoint, glyph: Glyph, style: ResolvedStyle) {
+                val kerning = kerningBefore(codePoint, style)
+
                 glyphs += LineGlyph(
-                    x = width,
+                    x = width + kerning,
                     codePoint = codePoint,
                     glyph = glyph,
                     style = style,
@@ -166,18 +168,20 @@ internal class TextLayout(
                     ascent = style.ascent,
                     descent = style.descent,
                 ).also {
-                    width += it.advance
+                    width = it.rightEdge
                 }
 
                 if (glyph.texture != null)
                     nonWhiteSpaceWidth = width
             }
 
-            fun canFit(glyph: Glyph, style: ResolvedStyle, maxWidth: Float): Boolean {
+            fun canFit(glyph: Glyph, codePoint: CodePoint, style: ResolvedStyle, maxWidth: Float): Boolean {
                 // whitespace takes up no space at the end of a line
                 if (glyph.texture == null || glyphs.isEmpty()) return true
 
-                return width + glyph.advance * style.size <= maxWidth
+                val kerning = kerningBefore(codePoint, style)
+
+                return width + kerning + glyph.advance * style.size <= maxWidth
             }
 
             fun removeLastWord(next: CodePoint): List<LineGlyph> {
@@ -204,6 +208,14 @@ internal class TextLayout(
 
                 val after = glyphs.getOrNull(index + 1)?.codePoint ?: next
                 return canBreakBetween(before.codePoint, after)
+            }
+
+            private fun kerningBefore(codePoint: CodePoint, style: ResolvedStyle): Float {
+                val previous = glyphs.lastOrNull() ?: return 0f
+                if (previous.style.spec != style.spec || previous.style.size != style.size)
+                    return 0f
+
+                return style.font.getKerning(previous.codePoint, codePoint) * style.size
             }
 
             private fun recalculateNonWhiteSpaceWidth() {

@@ -5,6 +5,7 @@ package com.osucad.framework.graphics.text
 
 import com.osucad.framework.graphics.layout.Alignment
 import com.osucad.framework.graphics.rendering.textures.PixelBuffer
+import com.osucad.framework.math.Color4
 import com.osucad.framework.math.Vector2
 import com.osucad.framework.utils.Option
 import com.osucad.framework.utils.Some
@@ -15,7 +16,11 @@ import kotlin.text.unicode.CodePoint
 
 class TextLayoutTest {
     private val spec = FontSpec("Test", FontWeight.Regular)
-    private val fontManager = FontManager(MonospaceFontLoader()).apply { loadFont(spec, ByteArray(0)) }
+    private val boldSpec = FontSpec("Test", FontWeight.Bold)
+    private val fontManager = FontManager(MonospaceFontLoader()).apply {
+        loadFont(spec, ByteArray(0))
+        loadFont(boldSpec, ByteArray(0))
+    }
 
     @Test
     fun testSingleLine() {
@@ -202,6 +207,59 @@ class TextLayoutTest {
         assertEquals(listOf(0f, 1f, 2f, 3f, 4f, 3f, 4f), layout.glyphs.map { it.x })
     }
 
+    @Test
+    fun testKerningMovesGlyphsCloser() {
+        val layout = layout("AVAb", maxWidth = 99f)
+
+        assertEquals(listOf(0f, 0.5f, 1.5f, 2.5f), layout.glyphs.map { it.x })
+        assertEquals(3.5f, layout.size.x)
+    }
+
+    @Test
+    fun testKerningScalesWithFontSize() {
+        val layout = layout("AV", maxWidth = 99f, fontSize = 20f)
+
+        assertEquals(listOf(0f, 10f), layout.glyphs.map { it.x })
+        assertEquals(30f, layout.size.x)
+    }
+
+    @Test
+    fun testKerningIsIncludedWhenWrapping() {
+        // only fits because the kerning makes it narrower
+        assertEquals(Vector2(2.5f, 1f), layout("AVb", maxWidth = 2.5f).size)
+        assertEquals(Vector2(1.5f, 2f), layout("AVb", maxWidth = 2.4f).size)
+    }
+
+    @Test
+    fun testKerningAtLineBreaks() {
+        // the word is added again on the next line
+        assertEquals(listOf(0f, 0f, 0.5f), layout("a AV", maxWidth = 2f).glyphs.map { it.x })
+        // the first glyph of a line has nothing to be moved closer to
+        assertEquals(listOf(0f, 0f), layout("AV", maxWidth = 1f).glyphs.map { it.x })
+        assertEquals(listOf(0f, 0f), layout("A\nV", maxWidth = 99f).glyphs.map { it.x })
+    }
+
+    @Test
+    fun testNoKerningBetweenDifferentStyles() {
+        for (style in listOf(SpanStyle(size = 2f), SpanStyle(font = boldSpec))) {
+            val text = annotatedString {
+                append("A")
+                withStyle(style) { append("V") }
+            }
+            assertEquals(listOf(0f, 1f), layout(text, maxWidth = 99f).glyphs.map { it.x }, "$style")
+        }
+    }
+
+    @Test
+    fun testKerningBetweenDifferentColors() {
+        val text = annotatedString {
+            append("A")
+            withStyle(SpanStyle(color = Color4.Black)) { append("V") }
+        }
+
+        assertEquals(listOf(0f, 0.5f), layout(text, maxWidth = 99f).glyphs.map { it.x })
+    }
+
     private fun layout(
         text: CharSequence,
         maxWidth: Float,
@@ -229,7 +287,7 @@ class TextLayoutTest {
         assertEquals(expected.maxOf { line -> line.sumOf { widthOf(it.code) } }, layout.size.x.roundToInt(), "width")
     }
 
-    /** Every character takes up 1em, except for W with 3em. Lines are 1em high. */
+    /** Every character takes up 1em, except for W with 3em. Lines are 1em high. V is moved closer to an A before it. */
     private class MonospaceFontLoader : FontLoader {
         override fun loadFont(data: ByteArray, weight: FontWeight) = object : FontInstance {
             override val metrics = FontMetrics(top = -1f, ascent = -1f, descent = 0f, bottom = 0f, leading = 0f)
@@ -242,6 +300,9 @@ class TextLayoutTest {
                     advance = widthOf(codePoint.code).toFloat(),
                 ),
             )
+
+            override fun getKerning(left: CodePoint, right: CodePoint) =
+                if (left.code == 'A'.code && right.code == 'V'.code) -0.5f else 0f
         }
     }
 }

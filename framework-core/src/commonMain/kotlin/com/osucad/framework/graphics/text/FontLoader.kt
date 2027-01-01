@@ -8,15 +8,16 @@ import com.osucad.framework.math.Vector2
 import com.osucad.framework.utils.Option
 import kotlin.text.unicode.CodePoint
 
-// TODO: kerning
 interface FontLoader {
     fun loadFont(data: ByteArray, weight: FontWeight): FontInstance
 }
 
 interface FontInstance {
+    val metrics: FontMetrics
+
     fun rasterizeGlyph(codePoint: CodePoint): Option<RasterizedGlyph>
 
-    val metrics: FontMetrics
+    fun getKerning(left: CodePoint, right: CodePoint): Float
 }
 
 data class RasterizedGlyph(

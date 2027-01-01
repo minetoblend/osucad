@@ -14,6 +14,7 @@ import org.jetbrains.skia.impl.use
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.text.unicode.CodePoint
+import kotlin.time.measureTimedValue
 
 private const val BASE_SIZE = 48f
 private const val SDF_RADIUS = 8f
@@ -41,6 +42,8 @@ internal class SkiaFontLoader : FontLoader {
 }
 
 private class SkiaFontInstance(private val font: Font) : FontInstance {
+    private val kerning by lazy { KerningTable.load(font) }
+
     override val metrics: FontMetrics = run {
         val metrics = font.metrics
 
@@ -95,6 +98,9 @@ private class SkiaFontInstance(private val font: Font) : FontInstance {
             ),
         )
     }
+
+    override fun getKerning(left: CodePoint, right: CodePoint): Float = kerning[left, right]
+
     private fun emptyGlyph(advance: Float) = Some(RasterizedGlyph(null, Zero, Zero, advance / BASE_SIZE))
 }
 
