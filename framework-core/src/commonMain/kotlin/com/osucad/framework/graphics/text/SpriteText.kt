@@ -13,7 +13,7 @@ import com.osucad.framework.math.Vector2
 import kotlin.text.unicode.forEachCodePoint
 
 open class SpriteText(
-    private val fontManager: FontManager = FontManager.default,
+    private val fontManager: FontManager = FontManager,
 ) : Drawable() {
     override val renderPipe get() = SpriteTextPipe
 

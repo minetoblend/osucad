@@ -13,25 +13,32 @@ import com.osucad.framework.math.Vector2
 import js.typedarrays.Int8Array
 import web.http.arrayBuffer
 import web.http.fetch
-import kotlin.time.Duration.Companion.seconds
+
+object NunitoSans {
+    private const val FAMILY = "Nunito Sans"
+    val Regular: FontSpec = FontSpec(FAMILY, 400)
+}
+
+object NotoSansJP {
+    private const val FAMILY = "Noto Sans JP"
+    val Regular: FontSpec = FontSpec(FAMILY, 400)
+}
 
 class PlaygroundGame : Game() {
-    private suspend fun loadFont(name: String, url: String): FontSpec {
+    private suspend fun loadFont(spec: FontSpec, url: String, preloadAscii: Boolean = false) {
         val data = fetch(url).use { Int8Array(it.arrayBuffer()) }
         val bytes = ByteArray(data.length) { data[it].toInt().toByte() }
 
-        val fontSpec = FontSpec(name, 400)
-        FontManager.default.loadFont(fontSpec, bytes)
-        return fontSpec
+        FontManager.loadFont(spec, bytes, preloadAscii = preloadAscii)
     }
 
     override suspend fun load() {
         super.load()
 
-        val notoSans = loadFont("Noto Sans JP", "fonts/NotoSansJP-Regular.woff")
-        val nunitoSans = loadFont("Nunito Sans", "fonts/NunitoSans-Regular.ttf")
+        loadFont(NunitoSans.Regular, "fonts/NunitoSans-Regular.ttf", preloadAscii = true)
+        loadFont(NotoSansJP.Regular, "fonts/NotoSansJP-Regular.woff")
 
-        FontManager.default.addFallback(notoSans)
+        FontManager.addFallback(NotoSansJP.Regular)
 
         child = Column {
             size = Fill
@@ -57,7 +64,7 @@ class PlaygroundGame : Game() {
                             children = [12f, 14f, 16f, 24f, 256f].map { size ->
                                 SpriteText().apply {
                                     text = "Hello, 世界 $size"
-                                    font = nunitoSans
+                                    font = NunitoSans.Regular
                                     fontSize = size
                                 }
                             }

@@ -4,14 +4,15 @@
 package com.osucad.framework.graphics.text
 
 import com.osucad.framework.graphics.rendering.textures.PixelBuffer
+import com.osucad.framework.math.Vector2
 import com.osucad.framework.math.Vector2I
 import com.osucad.framework.utils.None
 import com.osucad.framework.utils.Option
 import com.osucad.framework.utils.Some
 import org.jetbrains.skia.*
+import org.jetbrains.skia.impl.use
 import kotlin.math.ceil
 import kotlin.math.floor
-import kotlin.math.roundToInt
 import kotlin.text.unicode.CodePoint
 
 private const val BASE_SIZE = 48f
@@ -33,81 +34,6 @@ internal class SkiaFontLoader : FontLoader {
 }
 
 private class SkiaFontInstance(private val font: Font) : FontInstance {
-    override fun rasterizeGlyph(codePoint: CodePoint): Option<RasterizedGlyph> {
-        val glyph = font.getUTF32Glyph(codePoint.code)
-        if (glyph == 0.toShort()) return None
-
-        val [bounds] = font.getBounds([glyph])
-        val [width] = font.getWidths([glyph])
-        val advance = width / SCALE
-
-        if (bounds.isEmpty) {
-            return Some(
-                RasterizedGlyph(
-                    pixels = null,
-                    size = Zero,
-                    offset = Zero,
-                    advance = advance / BASE_SIZE,
-                ),
-            )
-        }
-
-        val offset = Vector2I(
-            floor(bounds.left / SCALE).toInt() - SDF_PADDING,
-            floor(bounds.top / SCALE).toInt() - SDF_PADDING,
-        )
-        val size = Vector2I(
-            ceil(bounds.right / SCALE).toInt() - offset.x + SDF_PADDING,
-            ceil(bounds.bottom / SCALE).toInt() - offset.y + SDF_PADDING,
-        )
-
-        val bitmap = Bitmap()
-        bitmap.allocPixels(ImageInfo(size.x * SCALE, size.y * SCALE, ColorType.ALPHA_8, ColorAlphaType.PREMUL))
-        val canvas = Canvas(bitmap)
-
-        val paint = Paint().apply { color = 0xFFFFFFFF.toInt() }
-
-        return try {
-            canvas.drawString(
-                s = codePoint.toString(),
-                x = -offset.x.toFloat() * SCALE,
-                y = -offset.y.toFloat() * SCALE,
-                font = font,
-                paint = paint,
-            )
-
-            val sdf = generateSdf(
-                checkNotNull(value = bitmap.readPixels()),
-                size.x * SCALE,
-                size.y * SCALE,
-                radius = SDF_RADIUS * SCALE,
-            )
-
-            val pixels = downsample(
-                sdf,
-                size.x,
-                size.y,
-            )
-
-            Some(
-                RasterizedGlyph(
-                    pixels = PixelBuffer(
-                        width = size.x,
-                        height = size.y,
-                        buffer = ByteArray(pixels.size * 4) { pixels[it / 4] },
-                    ),
-                    size = size.toVector2() / BASE_SIZE,
-                    offset = offset.toVector2() / BASE_SIZE,
-                    advance = advance / BASE_SIZE,
-                ),
-            )
-        } finally {
-            canvas.close()
-            bitmap.close()
-            paint.close()
-        }
-    }
-
     override val metrics: FontMetrics = run {
         val metrics = font.metrics
 
@@ -120,17 +46,98 @@ private class SkiaFontInstance(private val font: Font) : FontInstance {
         )
     }
 
-    private fun downsample(sdf: ByteArray, width: Int, height: Int): ByteArray {
-        val stride = width * SCALE
+    override fun rasterizeGlyph(codePoint: CodePoint): Option<RasterizedGlyph> {
+        val glyph = font.getUTF32Glyph(codePoint.code)
+        if (glyph == 0.toShort()) return None
 
-        return ByteArray(width * height) { i ->
-            val x = i % width * SCALE + SCALE / 2
-            val y = i / width * SCALE + SCALE / 2
+        val [bounds] = font.getBounds([glyph])
+        val [width] = font.getWidths([glyph])
+        val advance = width / SCALE
 
-            fun value(x: Int, y: Int) = sdf[y * stride + x].toUByte().toInt()
+        if (bounds.isEmpty)
+            return emptyGlyph(advance)
 
-            val sum = value(x - 1, y - 1) + value(x, y - 1) + value(x - 1, y) + value(x, y)
-            (sum / 4f).roundToInt().toByte()
+        val path = font.getPath(glyph) ?: return emptyGlyph(advance)
+
+        val offset = Vector2I(
+            floor(bounds.left / SCALE).toInt() - SDF_PADDING,
+            floor(bounds.top / SCALE).toInt() - SDF_PADDING,
+        )
+        val size = Vector2I(
+            ceil(bounds.right / SCALE).toInt() - offset.x + SDF_PADDING,
+            ceil(bounds.bottom / SCALE).toInt() - offset.y + SDF_PADDING,
+        )
+
+        val contours = path.use { original ->
+            val combined = Path.makeCombining(original, original, UNION)
+            combined?.use { it.toContours(offset) } ?: original.toContours(offset)
+        }
+
+        val sdf = generateMsdf(contours, size.x, size.y, SDF_RADIUS)
+
+        return Some(
+            RasterizedGlyph(
+                pixels = PixelBuffer(
+                    width = size.x,
+                    height = size.y,
+                    buffer = sdf,
+                ),
+                size = size.toVector2() / BASE_SIZE,
+                offset = offset.toVector2() / BASE_SIZE,
+                advance = advance / BASE_SIZE,
+            ),
+        )
+    }
+    private fun emptyGlyph(advance: Float) = Some(RasterizedGlyph(null, Zero, Zero, advance / BASE_SIZE))
+}
+
+
+private fun Path.toContours(offset: Vector2I): List<Contour> {
+    val contours = mutableListOf<Contour>()
+
+    val currentContour = mutableListOf<Edge>()
+
+    fun Point.toVector2() = Vector2(x / SCALE - offset.x, y / SCALE - offset.y)
+
+    fun endCurrentContour() {
+        if (currentContour.isNotEmpty())
+            contours += Contour(currentContour.toList())
+        currentContour.clear()
+    }
+
+    for (segment in iterator(forceClose = true)) {
+        segment ?: continue
+
+        when (segment.verb) {
+            MOVE -> endCurrentContour()
+
+            LINE -> currentContour += Edge.Line(
+                segment.p0!!.toVector2(),
+                segment.p1!!.toVector2(),
+            )
+
+            QUAD -> currentContour += Edge.Quadratic(
+                segment.p0!!.toVector2(),
+                segment.p1!!.toVector2(),
+                segment.p2!!.toVector2(),
+            )
+
+            CUBIC -> currentContour += Edge.Cubic(
+                segment.p0!!.toVector2(),
+                segment.p1!!.toVector2(),
+                segment.p2!!.toVector2(),
+                segment.p3!!.toVector2(),
+            )
+
+            CLOSE -> endCurrentContour()
+
+            CONIC -> error("CONIC is not supported")
+
+            DONE -> break
         }
     }
+
+    endCurrentContour()
+
+    return contours
 }

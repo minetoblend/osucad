@@ -51,6 +51,7 @@ The reactivity system in `framework-core/src/commonMain/kotlin/com/osucad/framew
 is a port of [alien-signals](https://github.com/stackblitz/alien-signals) by Johnson Chu,
 licensed under the MIT License (see `ALIEN_SIGNALS_LICENSE` in that directory).
 
-The distance transform in `framework-core/src/commonMain/kotlin/com/osucad/framework/graphics/text`
-is a port of the one in [TinySDF](https://github.com/mapbox/tiny-sdf) by Mapbox,
-licensed under the BSD 2-Clause License (see `TINY_SDF_LICENSE` in that directory).
+The multi-channel distance field generation in
+`framework-core/src/commonMain/kotlin/com/osucad/framework/graphics/text` is a port of parts of
+[msdfgen](https://github.com/Chlumsky/msdfgen) by Viktor Chlumsky,
+licensed under the MIT License (see `MSDFGEN_LICENSE` in that directory).

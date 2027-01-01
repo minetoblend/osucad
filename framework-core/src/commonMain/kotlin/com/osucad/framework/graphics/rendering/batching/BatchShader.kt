@@ -64,6 +64,10 @@ class BatchShader(
             }
 
             appendLine("""
+                float median(vec3 v) {
+                    return max(min(v.r, v.g), min(max(v.r, v.g), v.b));
+                }
+                
                 void main() {
                     vec4 color = vec4(0.0);
             """.trimIndent())
@@ -84,7 +88,7 @@ class BatchShader(
                         color = vec4(1.0, 1.0, 0.0, 1.0);
                     }
                     
-                    float dist = color.a - 0.75;
+                    float dist = median(color.rgb) - 0.75;
                     float coverage = clamp(dist / max(fwidth(dist), 0.0001) + 0.5, 0.0, 1.0);
 
                     if (vIsSdf != 0u)
