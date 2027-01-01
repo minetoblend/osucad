@@ -10,7 +10,7 @@ import kotlin.text.unicode.CodePoint
 
 // TODO: kerning
 interface FontLoader {
-    fun loadFont(data: ByteArray): FontInstance
+    fun loadFont(data: ByteArray, weight: FontWeight): FontInstance
 }
 
 interface FontInstance {

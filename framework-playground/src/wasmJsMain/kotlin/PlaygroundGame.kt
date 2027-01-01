@@ -7,6 +7,7 @@ import com.osucad.framework.graphics.layout.LayoutSize
 import com.osucad.framework.graphics.layout.px
 import com.osucad.framework.graphics.text.FontManager
 import com.osucad.framework.graphics.text.FontSpec
+import com.osucad.framework.graphics.text.FontWeight
 import com.osucad.framework.graphics.text.SpriteText
 import com.osucad.framework.math.Color4
 import com.osucad.framework.math.Vector2
@@ -14,29 +15,42 @@ import js.typedarrays.Int8Array
 import web.http.arrayBuffer
 import web.http.fetch
 
+@OptIn(ExperimentalWasmJsInterop::class)
+private suspend fun fetchFont(url: String): ByteArray {
+    val data = fetch(url).use { Int8Array(it.arrayBuffer()) }
+    return ByteArray(data.length) { data[it].toInt().toByte() }
+}
+
 object NunitoSans {
     private const val FAMILY = "Nunito Sans"
-    val Regular: FontSpec = FontSpec(FAMILY, 400)
+    val Regular: FontSpec = FontSpec(FAMILY, FontWeight.Regular)
+    val Bold: FontSpec = FontSpec(FAMILY, FontWeight.Bold)
+
+    suspend fun load() {
+        val bytes = fetchFont("fonts/NunitoSans-Variable.ttf")
+        for (spec in [Regular, Bold])
+            FontManager.loadFont(spec, bytes, preloadAscii = spec == Regular)
+    }
 }
 
 object NotoSansJP {
     private const val FAMILY = "Noto Sans JP"
-    val Regular: FontSpec = FontSpec(FAMILY, 400)
+    val Regular: FontSpec = FontSpec(FAMILY, FontWeight.Regular)
+
+    suspend fun load() {
+        val bytes = fetchFont("fonts/NotoSansJP-Regular.woff")
+        FontManager.loadFont(Regular, bytes)
+    }
 }
 
 class PlaygroundGame : Game() {
-    private suspend fun loadFont(spec: FontSpec, url: String, preloadAscii: Boolean = false) {
-        val data = fetch(url).use { Int8Array(it.arrayBuffer()) }
-        val bytes = ByteArray(data.length) { data[it].toInt().toByte() }
 
-        FontManager.loadFont(spec, bytes, preloadAscii = preloadAscii)
-    }
 
     override suspend fun load() {
         super.load()
 
-        loadFont(NunitoSans.Regular, "fonts/NunitoSans-Regular.ttf", preloadAscii = true)
-        loadFont(NotoSansJP.Regular, "fonts/NotoSansJP-Regular.woff")
+        NunitoSans.load()
+        NotoSansJP.load()
 
         FontManager.addFallback(NotoSansJP.Regular)
 

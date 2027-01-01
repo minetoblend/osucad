@@ -31,7 +31,7 @@ open class FontManager(private val loader: FontLoader) {
         val existing = fonts[spec]
         if (existing != null) return existing
 
-        val font = loader.loadFont(bytes)
+        val font = loader.loadFont(bytes, spec.weight)
         fonts[spec] = font
 
         resolvedGlyphCache.clear()

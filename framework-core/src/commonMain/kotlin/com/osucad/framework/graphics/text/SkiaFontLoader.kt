@@ -21,10 +21,17 @@ private const val SDF_PADDING = 8
 private const val SCALE = 4
 
 internal class SkiaFontLoader : FontLoader {
-    override fun loadFont(data: ByteArray): FontInstance {
+    override fun loadFont(data: ByteArray, weight: FontWeight): FontInstance {
         val typeFace = FontMgr.default.makeFromData(Data.makeFromBytes(data)) ?: error("Failed to load font")
 
-        val font = Font(typeFace, size = BASE_SIZE * SCALE).apply {
+        val hasWeightAxis = typeFace.variationAxes?.any { it.tag == "wght" } == true
+
+        val weighted = if (hasWeightAxis)
+            typeFace.makeClone(FontVariation("wght", weight.value.toFloat()))
+        else
+            typeFace
+
+        val font = Font(weighted, size = BASE_SIZE * SCALE).apply {
             isSubpixel = true
             hinting = NONE
         }

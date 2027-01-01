@@ -3,7 +3,20 @@
 
 package com.osucad.framework.graphics.text
 
+import kotlin.jvm.JvmInline
+
 data class FontSpec(
     val family: String,
-    val weight: Int, // maybe a string or an enum instead
+    val weight: FontWeight,
 )
+
+@JvmInline
+value class FontWeight(val value: Int) {
+    companion object {
+        val Light = FontWeight(300)
+        val Regular = FontWeight(400)
+        val Medium = FontWeight(500)
+        val SemiBold = FontWeight(600)
+        val Bold = FontWeight(700)
+    }
+}
