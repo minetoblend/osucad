@@ -23,4 +23,5 @@ interface InstructionPipe<I : Instruction> : RenderPipe {
 interface EffectPipe<E : Effect> : RenderPipe {
     fun push(effect: E, drawable: Drawable, instructionSet: InstructionSet)
     fun pop(effect: E, drawable: Drawable, instructionSet: InstructionSet)
+    fun update(effect: E, drawable: Drawable, instructionSet: InstructionSet) {}
 }

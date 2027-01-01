@@ -23,7 +23,9 @@ class Batcher(
         require(maxQuads <= 16384) { "maxQuads must be <= 16384" }
     }
 
-    private val shader = BatchShader(globalUniforms, numTextures)
+    private val maskTable = MaskTable()
+
+    private val shader = BatchShader(globalUniforms, maskTable.uniforms, numTextures)
 
     private val vertexBuffer = Buffer(
         data = NativeBuffer(maxQuads * 24 * 4),
@@ -84,6 +86,8 @@ class Batcher(
     fun begin() {
         quads.clear()
         quadCursor = 0
+        maskTable.reset()
+        maskingStack.clear()
     }
 
     private val quads = mutableListOf<BatchableSprite>()
@@ -113,6 +117,7 @@ class Batcher(
             check(maxQuads <= 16384)
         }
 
+        batchable.maskIndex = currentMaskIndex
         batchable.offset = quadCursor++
         quads += batchable
     }
@@ -122,10 +127,15 @@ class Batcher(
         batchable.textureId = batchable.batch.textures.indexOf(batchable.texture.source).toUInt()
         check(batchable.textureId < numTextures.toUInt())
 
-        val textureId = when {
+        var textureId = when {
             batchable.isSdf -> batchable.textureId or (1u shl 8)
             else -> batchable.textureId
         }
+
+        if (batchable.isBorder)
+            textureId = textureId or (1u shl 9)
+
+        textureId = textureId or (batchable.maskIndex shl 10)
 
         packQuadAttributes(vertexBuffer.data, batchable.offset * 96, batchable, textureId)
     }
@@ -173,6 +183,11 @@ class Batcher(
 
             if (batchable.isSdf)
                 textureId = textureId or (1u shl 8)
+
+            if (batchable.isBorder)
+                textureId = textureId or (1u shl 9)
+
+            textureId = textureId or (batchable.maskIndex shl 10)
 
             batchable.batcher = this
             batchable.batch = batch
@@ -264,6 +279,22 @@ class Batcher(
         setUInt(offset + 20, textureIndex)
     }
 
+    private val maskingStack = mutableListOf<UInt>()
+    private val currentMaskIndex: UInt get() = if (maskingStack.isEmpty()) 0u else maskingStack.last()
+
+    fun pushMask(maskingInfo: MaskingInfo): UInt {
+        val index = maskTable.write(maskingInfo)
+        maskingStack += index
+        return index
+    }
+
+    fun updateMask(maskIndex: UInt, maskingInfo: MaskingInfo) {
+        maskTable.update(maskIndex, maskingInfo)
+    }
+
+    fun popMask() {
+        maskingStack.removeLast()
+    }
 
     fun executeBatch(batch: Batch) {
         if (dirty) {
@@ -286,6 +317,7 @@ class Batcher(
         onDispose += {
             geometry.dispose()
             shader.locals.dispose()
+            maskTable.uniforms.dispose()
         }
     }
 }

@@ -3,8 +3,11 @@
 
 import com.osucad.framework.Game
 import com.osucad.framework.graphics.*
+import com.osucad.framework.graphics.effects.Border
+import com.osucad.framework.graphics.effects.Clip
 import com.osucad.framework.graphics.layout.LayoutSize
 import com.osucad.framework.graphics.layout.px
+import com.osucad.framework.graphics.shapes.RoundedCornerShape
 import com.osucad.framework.graphics.text.FontManager
 import com.osucad.framework.graphics.text.FontSpec
 import com.osucad.framework.graphics.text.FontWeight
@@ -74,6 +77,7 @@ class PlaygroundGame : Game() {
                         },
                         Column {
                             width = Fill
+                            effects = [Clip(RoundedCornerShape(25f)), Border(RoundedCornerShape(25f), 10f, Yellow)]
 
                             children = [12f, 14f, 16f, 24f, 256f].map { size ->
                                 SpriteText {

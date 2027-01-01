@@ -7,7 +7,6 @@ import com.osucad.framework.graphics.rendering.Buffer
 import com.osucad.framework.graphics.rendering.BufferUsage
 import com.osucad.framework.graphics.rendering.NativeBuffer
 import com.osucad.framework.math.*
-import com.osucad.framework.utils.Disposable
 import com.osucad.framework.utils.DisposableScope
 import com.osucad.framework.utils.disposableScope
 import com.osucad.framework.utils.throwIfDisposed
@@ -29,7 +28,7 @@ abstract class UniformGroup(
 
     val byteSize get() = buffer.byteSize
 
-    private val uniforms = mutableListOf<Uniform<*>>()
+    private val uniforms = mutableListOf<UniformMember<*>>()
 
     private fun buildBuffer(): Buffer {
         check(uniforms.isNotEmpty())
@@ -38,8 +37,9 @@ abstract class UniformGroup(
 
         return Buffer(
             data = NativeBuffer(size).also { buffer ->
-                for (uniform in uniforms)
+                for (uniform in uniforms) {
                     uniform.type.writeValue(buffer, uniform.offset, uniform.value)
+                }
             },
             usage = BufferUsage.Uniform,
             isStatic = false,
@@ -53,7 +53,30 @@ abstract class UniformGroup(
     ): Uniform<T> {
         check(!::_buffer.isInitialized) { "Cannot add uniforms after buffer construction" }
 
+
+
         return Uniform(
+            name = name,
+            offset = computeNextOffset(type),
+            type = type,
+            initialValue = initialValue,
+        ).also {
+            uniforms += it
+        }
+    }
+
+    private fun <T : Any> uniformArray(
+        name: String,
+        elementType: UniformType<T>,
+        size: Int,
+        initialValue: T,
+    ): UniformArray<T> {
+        check(!::_buffer.isInitialized) { "Cannot add uniforms after buffer construction" }
+
+        val type = UniformType.Array(elementType, size)
+
+        return UniformArray(
+            owner = this,
             name = name,
             offset = computeNextOffset(type),
             type = type,
@@ -74,6 +97,9 @@ abstract class UniformGroup(
     protected fun mat3(name: String, initialValue: Matrix = Matrix.Identity) = uniform(name, Mat3, initialValue)
     protected fun mat4(name: String, initialValue: Matrix4 = Matrix4.Identity) = uniform(name, Mat4, initialValue)
 
+    protected fun f32Array(name: String, size: Int, initialValue: Float = 0f) = uniformArray(name, UniformType.F32, size, initialValue)
+    protected fun vec4Array(name: String, size: Int, initialValue: Vector4 = Zero) = uniformArray(name, UniformType.Vec4, size, initialValue)
+    protected fun mat3Array(name: String, size: Int, initialValue: Matrix = Matrix.Identity) = uniformArray(name, UniformType.Mat3, size, initialValue)
 
     private fun computeNextOffset(type: UniformType<*>): Int = when (val lastUniform = uniforms.lastOrNull()) {
         null -> 0
@@ -83,8 +109,6 @@ abstract class UniformGroup(
             min align type.alignment
         }
     }
-
-    private infix fun Int.align(alignment: Int): Int = (this + alignment - 1) / alignment * alignment
 
     init {
         onDispose += {
@@ -96,13 +120,22 @@ abstract class UniformGroup(
     }
 }
 
+internal infix fun Int.align(alignment: Int): Int = (this + alignment - 1) / alignment * alignment
+
+sealed class UniformMember<T: Any> {
+    abstract val name: String
+    abstract val offset: Int
+    abstract val type: UniformType<T>
+    internal abstract val value: T
+}
+
 class Uniform<T : Any>(
-    val name: String,
-    val offset: Int,
-    val type: UniformType<T>,
+    override val name: String,
+    override val offset: Int,
+    override val type: UniformType<T>,
     initialValue: T,
-) : ReadWriteProperty<UniformGroup, T> {
-    internal var value: T = type.copyValue(initialValue)
+) : UniformMember<T>(), ReadWriteProperty<UniformGroup, T> {
+    override var value: T = type.copyValue(initialValue)
         private set
 
     override fun getValue(
@@ -126,5 +159,33 @@ class Uniform<T : Any>(
 
         type.writeValue(thisRef.buffer.data, offset, value)
         thisRef.buffer.invalidate()
+    }
+}
+
+class UniformArray<T : Any>(
+    private val owner: UniformGroup,
+    override val name: String,
+    override val offset: Int,
+    override val type: UniformType.Array<T>,
+    initialValue: T,
+) : UniformMember<List<T>>() {
+    private val elementType = type.elementType
+
+    override var value: MutableList<T> = MutableList(type.size) { elementType.copyValue(initialValue) }
+        private set
+
+    operator fun get(index: Int): T = elementType.copyValue(this.value[index])
+
+    operator fun set(index: Int, value: T) {
+        owner.throwIfDisposed()
+
+        if (this.value[index] == value)
+            return
+
+        val copy = elementType.copyValue(value)
+
+        this.value[index] = copy
+        elementType.writeValue(owner.buffer.data, offset + index * type.stride, copy)
+        owner.buffer.invalidate()
     }
 }

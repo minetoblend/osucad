@@ -15,11 +15,13 @@ data class BatchableSprite(
     var color: Color4,
     var blendMode: BlendMode,
     var isSdf: Boolean = false,
+    var isBorder: Boolean = false
 ) {
     internal var offset = 0
     internal lateinit var batcher: Batcher
     internal lateinit var batch: Batch
     internal var textureId: UInt = 0u
+    internal var maskIndex: UInt = 0u
 
     fun sync(drawable: Sprite) {
         quad = drawable.groupSpaceDrawQuad

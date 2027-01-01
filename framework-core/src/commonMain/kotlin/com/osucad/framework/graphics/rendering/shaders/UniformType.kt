@@ -86,7 +86,7 @@ sealed class UniformType<T : Any>(
     }
 
     object I32 : UniformType<Int>(4, 4) {
-      override fun writeValue(
+        override fun writeValue(
             buffer: NativeBuffer,
             offset: Int,
             value: Int
@@ -139,5 +139,26 @@ sealed class UniformType<T : Any>(
 
         override fun copyValue(value: Matrix4): Matrix4 = value.copy()
     }
-}
 
+    class Array<T : Any>(
+        val elementType: UniformType<T>,
+        val size: Int,
+    ) : UniformType<List<T>>((elementType.std140Size align 16) * size, 16) {
+        val stride = elementType.std140Size align 16
+
+        override fun copyValue(value: List<T>): List<T> = value.toList()
+
+        override fun writeValue(
+            buffer: NativeBuffer,
+            offset: Int,
+            value: List<T>
+        ) {
+
+            require(value.size == size) { "Expected list of size $size, got ${value.size}" }
+
+            for (i in 0 until size) {
+                elementType.writeValue(buffer, offset + stride * i, value[i])
+            }
+        }
+    }
+}

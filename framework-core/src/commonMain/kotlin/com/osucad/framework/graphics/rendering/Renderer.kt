@@ -7,6 +7,8 @@ import com.osucad.framework.events.Event
 import com.osucad.framework.events.EventSource
 import com.osucad.framework.graphics.Container
 import com.osucad.framework.graphics.Drawable
+import com.osucad.framework.graphics.effects.BorderPipe
+import com.osucad.framework.graphics.effects.ClipPipe
 import com.osucad.framework.graphics.effects.Effect
 import com.osucad.framework.graphics.rendering.batching.BatchPipe
 import com.osucad.framework.graphics.rendering.pipes.*
@@ -47,6 +49,8 @@ abstract class Renderer(additionalPipes: List<RenderPipeKey<*>> = emptyList()) {
         +SpritePipe
         +RenderGroupPipe
         +SpriteTextPipe
+        +ClipPipe
+        +BorderPipe
         for (pipe in additionalPipes)
             +pipe
     }
@@ -62,8 +66,15 @@ abstract class Renderer(additionalPipes: List<RenderPipeKey<*>> = emptyList()) {
         batchPipe.setLocalUniforms(group.instructionSet, group.transform, group.color)
 
         if (!group.structureDidChange) {
+            updateEffects(group.root, group.instructionSet)
+
             for (child in group.updated) {
                 if (!child.globallyVisible) continue
+
+                if ((child as? Container)?.ownRenderGroup == null) {
+                    updateEffects(child, group.instructionSet)
+                }
+
                 val pipe = pipeOf(child) ?: continue
                 if (pipe.validateRenderable(child)) {
                     group.onStructureChanged()
@@ -123,6 +134,12 @@ abstract class Renderer(additionalPipes: List<RenderPipeKey<*>> = emptyList()) {
     private fun popEffects(drawable: Drawable, instructionSet: InstructionSet) {
         drawable.effects.fastForEachReverse { effect ->
             effectPipeOf(effect).pop(effect, drawable, instructionSet)
+        }
+    }
+
+    private fun updateEffects(drawable: Drawable, instructionSet: InstructionSet) {
+        drawable.effects.fastForEach {
+            effectPipeOf(it).update(it, drawable, instructionSet)
         }
     }
 

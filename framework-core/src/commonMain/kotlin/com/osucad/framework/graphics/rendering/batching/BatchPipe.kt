@@ -40,6 +40,18 @@ class BatchPipe(private val renderer: Renderer) : InstructionPipe<Batch>, Dispos
         getBatcher(instructionSet).setLocalUniforms(transform, color)
     }
 
+    fun pushMask(maskingInfo: MaskingInfo, instructionSet: InstructionSet): UInt {
+        return getBatcher(instructionSet).pushMask(maskingInfo)
+    }
+
+    fun updateMask(index: UInt, maskingInfo: MaskingInfo, instructionSet: InstructionSet) {
+        getBatcher(instructionSet).updateMask(index, maskingInfo)
+    }
+
+    fun popMask(instructionSet: InstructionSet) {
+        getBatcher(instructionSet).popMask()
+    }
+
     override fun execute(instruction: Batch) {
         if (instruction.objects.isEmpty())
             return
@@ -52,7 +64,7 @@ class BatchPipe(private val renderer: Renderer) : InstructionPipe<Batch>, Dispos
             renderer = renderer,
             numTextures = 16,
             globalUniforms = renderer.uniforms,
-            maxQuads = 1024
+            maxQuads = 1024,
         )
         instructionSet.onDispose += {
             batchers.remove(instructionSet)?.dispose()
