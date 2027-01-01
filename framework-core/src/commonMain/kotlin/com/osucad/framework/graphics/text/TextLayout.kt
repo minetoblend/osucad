@@ -4,6 +4,7 @@
 package com.osucad.framework.graphics.text
 
 import com.osucad.framework.graphics.text.SpriteText.PlacedGlyph
+import com.osucad.framework.math.Color4
 import com.osucad.framework.math.Vector2
 import com.osucad.framework.math.Vector2.Companion.Zero
 import kotlin.text.unicode.CodePoint
@@ -21,22 +22,18 @@ internal class TextLayout(
 
         private val newLine = '\n'.toCodePoint()
 
-        private val notAtLineStart = "、。，．・：；！？）」』】〉》ー々…ぁぃぅぇぉっゃゅょァィゥェォッャュョ,.!?:;)".asCodePointSequence().toList()
+        private val notAtLineStart =
+            "、。，．・：；！？）」』】〉》ー々…ぁぃぅぇぉっゃゅょァィゥェォッャュョ,.!?:;)".asCodePointSequence().toList()
         private val notAtLineEnd = "（「『【〈《(".asCodePointSequence().toList()
 
         fun create(
             fontManager: FontManager,
             spec: FontSpec?,
             fontSize: Float,
-            text: String,
+            text: CharSequence,
             maxWidth: Float,
         ): TextLayout {
             val glyphs = mutableListOf<PlacedGlyph>()
-
-            spec ?: return Empty
-            val font = fontManager.getFont(spec) ?: return Empty
-
-            val lineHeight = (font.metrics.descent - font.metrics.ascent) * fontSize
 
             val lines = mutableListOf<Line>()
             var currentLine = Line()
@@ -46,51 +43,96 @@ internal class TextLayout(
                 currentLine = Line()
             }
 
+            val spans = (text as? AnnotatedString)?.spans ?: emptyList()
+            var spanIndex = 0
+            var position = 0
+
+            val defaultSpec = spec ?: spans.firstNotNullOfOrNull { it.style.font } ?: return Empty
+            val defaultFont = fontManager.getFont(defaultSpec) ?: return Empty
+            val defaultStyle = ResolvedStyle(defaultSpec, defaultFont, fontSize, Color4.White)
+
             text.forEachCodePoint { codePoint ->
+                val start = position
+                position += codePoint.size
+
+                while (spanIndex < spans.size && spans[spanIndex].end <= start)
+                    spanIndex++
+
+                val spanStyle = spans.getOrNull(spanIndex)?.takeIf { start >= it.start }?.style
+
+                val spanSpec = spanStyle?.font?.takeIf { fontManager.getFont(it) != null }
+                val resolvedSpec = spanSpec ?: defaultSpec
+                val font = fontManager.getFont(resolvedSpec) ?: defaultFont
+
+                val style = ResolvedStyle(
+                    spec = resolvedSpec,
+                    font = font,
+                    size = spanStyle?.size ?: fontSize,
+                    color = spanStyle?.color ?: Color4.White,
+                )
+
                 if (codePoint == newLine) {
                     beginNewLine()
                     return@forEachCodePoint
                 }
 
-                val glyph = fontManager.getGlyph(spec, codePoint)
+                val glyph = fontManager.getGlyph(resolvedSpec, codePoint)
 
-                while (!currentLine.canFit(glyph, fontSize, maxWidth)) {
-                    val lastWord = currentLine.removeLastWord(codePoint, fontSize)
+                while (!currentLine.canFit(glyph, style, maxWidth)) {
+                    val lastWord = currentLine.removeLastWord(codePoint)
                     beginNewLine()
                     for (it in lastWord)
-                        currentLine.add(it.codePoint, it.glyph, fontSize)
+                        currentLine.add(it.codePoint, it.glyph, it.style)
                 }
 
-                currentLine.add(codePoint, glyph, fontSize)
+                currentLine.add(codePoint, glyph, style)
             }
 
             lines += currentLine
 
-            var baseLine = -font.metrics.ascent * fontSize
+            var y = 0f
             for (line in lines) {
-                for ((val glyph, val x: Float) in line.glyphs) {
+                if (line.isEmpty()) {
+                    y += defaultStyle.lineHeight
+                    continue
+                }
+
+                val baseLine = y - line.ascent
+
+                for ((val glyph, val x: Float, val style) in line.glyphs) {
                     if (glyph.texture == null) continue
 
                     glyphs += PlacedGlyph(
                         texture = glyph.texture,
-                        x = x + glyph.offset.x * fontSize,
-                        y = baseLine + glyph.offset.y * fontSize,
-                        width = glyph.size.x * fontSize,
-                        height = glyph.size.y * fontSize,
+                        x = x + glyph.offset.x * style.size,
+                        y = baseLine + glyph.offset.y * style.size,
+                        width = glyph.size.x * style.size,
+                        height = glyph.size.y * style.size,
+                        color = style.color,
                     )
                 }
 
-                baseLine += lineHeight
+                y += line.descent - line.ascent
             }
 
             val width = lines.maxOf { it.nonWhiteSpaceWidth }
 
-            val size = Vector2(width, lineHeight * lines.size)
+            val size = Vector2(width, y)
 
             return TextLayout(glyphs, size)
         }
 
-        private data class LineGlyph(val x: Float, val codePoint: CodePoint, val glyph: Glyph)
+        private data class LineGlyph(
+            val x: Float,
+            val codePoint: CodePoint,
+            val glyph: Glyph,
+            val style: ResolvedStyle,
+            val advance: Float,
+            val ascent: Float,
+            val descent: Float,
+        ) {
+            val rightEdge: Float get() = x + advance
+        }
 
         private class Line {
             var width = 0f
@@ -102,30 +144,44 @@ internal class TextLayout(
             val glyphs: List<LineGlyph>
                 field = mutableListOf()
 
-            fun add(codePoint: CodePoint, glyph: Glyph, fontSize: Float) {
-                glyphs += LineGlyph(width, codePoint, glyph)
-                width += glyph.advance * fontSize
+            fun isEmpty() = glyphs.isEmpty() || glyphs.all { it.glyph.texture == null }
+
+            val ascent: Float get() = if (glyphs.isEmpty()) 0f else glyphs.minOf { it.ascent }
+            val descent: Float get() = if (glyphs.isEmpty()) 0f else glyphs.maxOf { it.descent }
+
+            fun add(codePoint: CodePoint, glyph: Glyph, style: ResolvedStyle) {
+                glyphs += LineGlyph(
+                    x = width,
+                    codePoint = codePoint,
+                    glyph = glyph,
+                    style = style,
+                    advance = glyph.advance * style.size,
+                    ascent = style.ascent,
+                    descent = style.descent,
+                ).also {
+                    width += it.advance
+                }
 
                 if (glyph.texture != null)
                     nonWhiteSpaceWidth = width
             }
 
-            fun canFit(glyph: Glyph, fontSize: Float, maxWidth: Float): Boolean {
+            fun canFit(glyph: Glyph, style: ResolvedStyle, maxWidth: Float): Boolean {
                 // whitespace takes up no space at the end of a line
                 if (glyph.texture == null || glyphs.isEmpty()) return true
 
-                return width + glyph.advance * fontSize <= maxWidth
+                return width + glyph.advance * style.size <= maxWidth
             }
 
-            fun removeLastWord(next: CodePoint, fontSize: Float): List<LineGlyph> {
+            fun removeLastWord(next: CodePoint): List<LineGlyph> {
                 for (i in glyphs.size - 1 downTo 0) {
                     if (canBreakAfter(i, next)) {
                         val word = glyphs.subList(i + 1, glyphs.size)
                         val result = word.toList()
                         word.clear()
 
-                        width = glyphs[i].rightEdge(fontSize)
-                        recalculateNonWhiteSpaceWidth(fontSize)
+                        width = glyphs[i].rightEdge
+                        recalculateNonWhiteSpaceWidth()
 
                         return result
                     }
@@ -143,12 +199,12 @@ internal class TextLayout(
                 return canBreakBetween(before.codePoint, after)
             }
 
-            private fun recalculateNonWhiteSpaceWidth(fontSize: Float) {
+            private fun recalculateNonWhiteSpaceWidth() {
                 nonWhiteSpaceWidth = 0f
 
                 for (i in glyphs.size - 1 downTo 0) {
                     if (glyphs[i].glyph.texture != null) {
-                        nonWhiteSpaceWidth = glyphs[i].rightEdge(fontSize)
+                        nonWhiteSpaceWidth = glyphs[i].rightEdge
                         return
                     }
                 }
@@ -158,8 +214,6 @@ internal class TextLayout(
                 (before.isJapanese() || after.isJapanese()) &&
                         after !in notAtLineStart &&
                         before !in notAtLineEnd
-
-            private fun LineGlyph.rightEdge(fontSize: Float) = x + glyph.advance * fontSize
 
             private fun CodePoint.isJapanese() = when (code) {
                 in 0x3000..0x30FF,   // punctuation, hiragana, katakana
@@ -172,6 +226,13 @@ internal class TextLayout(
 
                 else -> false
             }
+        }
+
+        private class ResolvedStyle(val spec: FontSpec, val font: FontInstance, val size: Float, val color: Color4) {
+            val ascent get() = font.metrics.ascent * size
+            val descent get() = font.metrics.descent * size
+
+            val lineHeight get() = descent - ascent
         }
     }
 }

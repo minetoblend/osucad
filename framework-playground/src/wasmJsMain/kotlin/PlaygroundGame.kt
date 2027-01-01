@@ -8,7 +8,9 @@ import com.osucad.framework.graphics.layout.px
 import com.osucad.framework.graphics.text.FontManager
 import com.osucad.framework.graphics.text.FontSpec
 import com.osucad.framework.graphics.text.FontWeight
+import com.osucad.framework.graphics.text.SpanStyle
 import com.osucad.framework.graphics.text.SpriteText
+import com.osucad.framework.graphics.text.annotatedString
 import com.osucad.framework.math.Color4
 import com.osucad.framework.math.Vector2
 import js.typedarrays.Int8Array
@@ -76,8 +78,13 @@ class PlaygroundGame : Game() {
                             height = 80.px
 
                             children = [12f, 14f, 16f, 24f, 256f].map { size ->
-                                SpriteText().apply {
-                                    text = "Hello, 世界 $size"
+                                SpriteText {
+                                    text = annotatedString {
+                                        withStyle(font = NunitoSans.Bold, color = Red) {
+                                            append("Hello")
+                                        }
+                                        append(", 世界 $size")
+                                    }
                                     font = NunitoSans.Regular
                                     fontSize = size
                                 }

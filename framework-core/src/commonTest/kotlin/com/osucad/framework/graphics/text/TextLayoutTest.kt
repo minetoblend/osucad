@@ -89,6 +89,83 @@ class TextLayoutTest {
     }
 
     @Test
+    fun testEmptyLinesScaleWithFontSize() {
+        assertEquals(Vector2(20f, 60f), layout("a\n\nb", maxWidth = 100f, fontSize = 20f).size)
+        assertEquals(Vector2(0f, 20f), layout("", maxWidth = 100f, fontSize = 20f).size)
+    }
+
+    @Test
+    fun testSpanOnlyAffectsItsOwnCharacters() {
+        val text = annotatedString {
+            append("ab")
+            withStyle(SpanStyle(size = 2f)) { append("cd") }
+            append("ef")
+        }
+        val layout = layout(text, maxWidth = 99f)
+
+        assertEquals(listOf(1f, 1f, 2f, 2f, 1f, 1f), layout.glyphs.map { it.width })
+        assertEquals(listOf(0f, 1f, 2f, 4f, 6f, 7f), layout.glyphs.map { it.x })
+    }
+
+    @Test
+    fun testSpanAfterNewLineAndSurrogatePair() {
+        val text = annotatedString {
+            append("\n𠮟")
+            withStyle(SpanStyle(size = 2f)) { append("b") }
+        }
+
+        assertEquals(listOf(1f, 2f), layout(text, maxWidth = 99f).glyphs.map { it.width })
+    }
+
+    @Test
+    fun testMixedSizesShareBaseline() {
+        val text = annotatedString {
+            append("a")
+            withStyle(SpanStyle(size = 3f)) { append("b") }
+            append("\nc")
+        }
+        val layout = layout(text, maxWidth = 99f)
+
+        // the test font has no descent, so the baseline is at the bottom of the glyphs
+        assertEquals(listOf(3f, 3f, 4f), layout.glyphs.map { it.y + it.height })
+        assertEquals(Vector2(4f, 4f), layout.size)
+    }
+
+    @Test
+    fun testWrappedWordKeepsItsStyle() {
+        val text = annotatedString {
+            append("aa ")
+            withStyle(SpanStyle(size = 2f)) { append("bbb") }
+        }
+        val layout = layout(text, maxWidth = 7f)
+
+        assertEquals(listOf(1f, 1f, 2f, 2f, 2f), layout.glyphs.map { it.width })
+        assertEquals(listOf(0f, 1f, 0f, 2f, 4f), layout.glyphs.map { it.x })
+        assertEquals(Vector2(6f, 3f), layout.size)
+    }
+
+    @Test
+    fun testFontOnlySetBySpan() {
+        val text = annotatedString {
+            withStyle(SpanStyle(font = spec)) { append("ab") }
+            append("c")
+        }
+
+        assertEquals(3, TextLayout.create(fontManager, null, 1f, text, 99f).glyphs.size)
+        assertEquals(0, TextLayout.create(fontManager, null, 1f, "abc", 99f).glyphs.size)
+    }
+
+    @Test
+    fun testSpanWithFontThatIsNotLoaded() {
+        val text = annotatedString {
+            append("a")
+            withStyle(SpanStyle(font = FontSpec("Missing", FontWeight.Regular))) { append("b") }
+        }
+
+        assertEquals(2, layout(text, maxWidth = 99f).glyphs.size)
+    }
+
+    @Test
     fun testFontThatIsNotLoaded() {
         val layout = TextLayout.create(fontManager, FontSpec("Missing", FontWeight.Regular), 1f, "Hello", 10f)
 
@@ -96,7 +173,7 @@ class TextLayoutTest {
         assertEquals(0, layout.glyphs.size)
     }
 
-    private fun layout(text: String, maxWidth: Float, fontSize: Float = 1f) =
+    private fun layout(text: CharSequence, maxWidth: Float, fontSize: Float = 1f) =
         TextLayout.create(fontManager, spec, fontSize, text, maxWidth)
 
     private fun assertLines(text: String, maxWidth: Float, vararg expected: String) {

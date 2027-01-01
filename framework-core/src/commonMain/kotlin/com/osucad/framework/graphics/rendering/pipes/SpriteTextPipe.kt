@@ -28,7 +28,7 @@ class SpriteTextPipe(private val renderer: Renderer) : DrawablePipe<SpriteText> 
             BatchableSprite(
                 quad = drawQuad,
                 texture = it.texture,
-                color = drawable.groupColorAlpha,
+                color = drawable.groupColorAlpha * it.color,
                 blendMode = drawable.globalBlendMode,
                 isSdf = true,
             )
@@ -48,7 +48,7 @@ class SpriteTextPipe(private val renderer: Renderer) : DrawablePipe<SpriteText> 
             sprite.apply {
                 quad = drawable.glyphDrawQuad(glyph)
                 texture = glyph.texture
-                color = drawable.groupColorAlpha
+                color = drawable.groupColorAlpha * glyph.color
                 blendMode = drawable.globalBlendMode
             }
 

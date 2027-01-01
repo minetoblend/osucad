@@ -7,20 +7,21 @@ import com.osucad.framework.graphics.Drawable
 import com.osucad.framework.graphics.layout.Constraints
 import com.osucad.framework.graphics.rendering.pipes.SpriteTextPipe
 import com.osucad.framework.graphics.rendering.textures.Texture
+import com.osucad.framework.math.Color4
 import com.osucad.framework.math.Rectangle
 import com.osucad.framework.math.Rectangle.Companion.transformRect
 import com.osucad.framework.math.Vector2
-import kotlin.text.unicode.forEachCodePoint
 
 open class SpriteText(
     private val fontManager: FontManager = FontManager,
 ) : Drawable() {
     override val renderPipe get() = SpriteTextPipe
 
-    var text: String = ""
+    var text: CharSequence = ""
         set(value) {
-            if (field == value) return
-            field = value
+            val newText = value as? AnnotatedString ?: value.toString()
+            if (field == newText) return
+            field = newText
             requestLayout()
             invalidate(RenderPipe)
         }
@@ -55,5 +56,9 @@ open class SpriteText(
     internal fun glyphDrawQuad(glyph: PlacedGlyph) =
         groupTransform.transformRect(Rectangle(glyph.x, glyph.y, glyph.width, glyph.height))
 
-    internal class PlacedGlyph(val texture: Texture, val x: Float, val y: Float, val width: Float, val height: Float)
+    internal class PlacedGlyph(val texture: Texture, val x: Float, val y: Float, val width: Float, val height: Float, val color: Color4)
+
+    companion object {
+        inline operator fun invoke(init: SpriteText.() -> Unit) = SpriteText().apply(init)
+    }
 }
