@@ -12,4 +12,7 @@ interface Surface : Disposable {
     val pixelRatio: Float
 
     val onResize: EventSource<Surface>
+
+    val width: Int get() = size.x
+    val height: Int get() = size.y
 }

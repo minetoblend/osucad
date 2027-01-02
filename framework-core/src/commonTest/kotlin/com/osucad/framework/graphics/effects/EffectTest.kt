@@ -14,6 +14,8 @@ import com.osucad.framework.graphics.rendering.pipes.EffectPipe
 import com.osucad.framework.graphics.rendering.pipes.InstructionSet
 import com.osucad.framework.graphics.rendering.pipes.RenderPipeKey
 import com.osucad.framework.graphics.rendering.shaders.Shader
+import com.osucad.framework.graphics.rendering.textures.RenderTarget
+import com.osucad.framework.math.Color4
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -64,6 +66,10 @@ class EffectTest {
         }
 
         override fun draw(geometry: Geometry, shader: Shader, topology: Topology, start: Int, count: Int) {}
+
+        override fun bindRenderTarget(target: RenderTarget?) {}
+
+        override fun clear(color: Color4) {}
 
         override fun beginFrameImplementation() {}
 

@@ -1,4 +1,5 @@
-// SPDX-License-Identifier: AGPL-3.0-only
+//gl.clearColor(0f, 0f, 0f, 1f)
+//        gl.clear(COLOR_BUFFER_BIT + DEPTH_BUFFER_BIT) SPDX-License-Identifier: AGPL-3.0-only
 // SPDX-FileCopyrightText: 2026 Marvin Schürz
 
 package com.osucad.framework.graphics.rendering
@@ -15,14 +16,14 @@ import com.osucad.framework.graphics.rendering.batching.BatchPipe
 import com.osucad.framework.graphics.rendering.pipes.*
 import com.osucad.framework.graphics.rendering.shaders.GlobalUniforms
 import com.osucad.framework.graphics.rendering.shaders.Shader
+import com.osucad.framework.graphics.rendering.textures.RenderTarget
+import com.osucad.framework.math.Color4
 import com.osucad.framework.utils.fastForEach
 import com.osucad.framework.utils.fastForEachReverse
 import com.osucad.framework.utils.throwIfDisposed
 
 abstract class Renderer(additionalPipes: List<RenderPipeKey<*>> = emptyList()) {
     abstract fun draw(geometry: Geometry, shader: Shader, topology: Topology, start: Int, count: Int)
-
-    // TODO: bind a render target, the filters need this too
 
     val renderStart: EventSource<Unit>
         field = Event()
@@ -45,7 +46,6 @@ abstract class Renderer(additionalPipes: List<RenderPipeKey<*>> = emptyList()) {
     protected abstract fun endFrameImplementation()
 
     val uniforms = GlobalUniforms()
-
 
     val pipes = RenderPipeRegistry {
         +BatchPipe
@@ -107,6 +107,10 @@ abstract class Renderer(additionalPipes: List<RenderPipeKey<*>> = emptyList()) {
             (pipes[it.pipe] as InstructionPipe<Instruction>).execute(it)
         }
     }
+
+    abstract fun bindRenderTarget(target: RenderTarget?)
+
+    abstract fun clear(color: Color4)
 
     private fun collectRenderablesRecursive(drawable: Drawable, group: RenderGroup, batchPipe: BatchPipe) {
         if (!drawable.visible)

@@ -7,7 +7,8 @@ import com.osucad.framework.graphics.rendering.Geometry
 import com.osucad.framework.graphics.rendering.Renderer
 import com.osucad.framework.graphics.rendering.Topology
 import com.osucad.framework.graphics.rendering.shaders.Shader
-import com.osucad.framework.graphics.rendering.textures.TextureSource
+import com.osucad.framework.graphics.rendering.textures.RenderTarget
+import com.osucad.framework.math.Color4
 import com.osucad.framework.math.Matrix
 import com.osucad.framework.platform.CanvasSurface
 import com.osucad.framework.utils.Disposable
@@ -33,7 +34,7 @@ class GlRenderer(
     val shaders = GlShaderSystem(gl, buffers, textures)
     val renderTargets = GlRenderTargetSystem(gl, textures)
 
-    val rootRenderTarget = TextureSource.RenderTarget(1, 1)
+    private val rootRenderTarget = RenderTarget(1, 1)
 
     override fun beginFrameImplementation() {
         rootRenderTarget.resize(
@@ -43,18 +44,23 @@ class GlRenderer(
 
         bindRenderTarget(rootRenderTarget)
 
-        gl.clearColor(0f, 0f, 0f, 1f)
-        gl.clear(COLOR_BUFFER_BIT + DEPTH_BUFFER_BIT)
+        clear(Black)
 
         gl.enable(BLEND)
         gl.blendFunc(ONE, ONE_MINUS_SRC_ALPHA)
+    }
+
+    override fun clear(color: Color4) {
+        val [r, g, b, a] = color.premultiplied()
+        gl.clearColor(r, g, b, a)
+        gl.clear(COLOR_BUFFER_BIT + DEPTH_BUFFER_BIT)
     }
 
     override fun endFrameImplementation() {
         renderTargets.blitToCanvas(rootRenderTarget, surface.size.x, surface.size.y)
     }
 
-    fun bindRenderTarget(target: TextureSource.RenderTarget?) {
+    override fun bindRenderTarget(target: RenderTarget?) {
         renderTargets.bind(target)
 
         val size = target?.size ?: surface.size

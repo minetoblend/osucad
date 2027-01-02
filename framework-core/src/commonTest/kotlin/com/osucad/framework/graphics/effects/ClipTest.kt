@@ -12,7 +12,9 @@ import com.osucad.framework.graphics.rendering.Renderer
 import com.osucad.framework.graphics.rendering.Topology
 import com.osucad.framework.graphics.rendering.batching.BatchShader
 import com.osucad.framework.graphics.rendering.shaders.Shader
+import com.osucad.framework.graphics.rendering.textures.RenderTarget
 import com.osucad.framework.graphics.shapes.RoundedCornerShape
+import com.osucad.framework.math.Color4
 import com.osucad.framework.math.Vector2
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -60,6 +62,10 @@ class ClipTest {
                 )
             }
         }
+
+        override fun bindRenderTarget(target: RenderTarget?) {}
+
+        override fun clear(color: Color4) {}
 
         override fun beginFrameImplementation() {}
 

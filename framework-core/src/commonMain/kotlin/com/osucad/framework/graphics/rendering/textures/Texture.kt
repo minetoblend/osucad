@@ -11,22 +11,30 @@ import com.osucad.framework.math.Vector2I
 
 class Texture(
     val source: TextureSource,
-    val frame: RectangleI = RectangleI(0, 0, source.width, source.height),
+    frame: RectangleI? = null,
     val resolution: Float = 1f,
 ) {
+    private val customFrame = frame
+
+    val frame: RectangleI
+        get() = customFrame ?: RectangleI(0, 0, source.width, source.height)
+
     companion object {
         val EMPTY = Texture(
             TextureSource.Buffer(1, 1, NativeBuffer(4)).apply {
                 isDisposable = false
-            }
+            },
         )
 
         val WHITE = Texture(
-            TextureSource.Buffer(1, 1, NativeBuffer(4).apply {
-                setUInt(0, Color4.White.toAbgr())
-            }).apply {
+            TextureSource.Buffer(
+                1, 1,
+                NativeBuffer(4).apply {
+                    setUInt(0, Color4.White.toAbgr())
+                },
+            ).apply {
                 isDisposable = false
-            }
+            },
         )
     }
 
@@ -34,7 +42,8 @@ class Texture(
         require(resolution > 0) { "Resolution must be greater than 0: $resolution" }
     }
 
-    val displaySize = Vector2(frame.width / resolution, frame.height / resolution)
+    val displaySize: Vector2
+        get() = Vector2(frame.width / resolution, frame.height / resolution)
 
     val sourceSize: Vector2I
         get() = source.size

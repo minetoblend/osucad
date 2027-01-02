@@ -9,6 +9,7 @@ import com.osucad.framework.graphics.Container
 import com.osucad.framework.graphics.layout.LayoutSize
 import com.osucad.framework.graphics.Sprite
 import com.osucad.framework.graphics.rendering.shaders.Shader
+import com.osucad.framework.graphics.rendering.textures.RenderTarget
 import com.osucad.framework.graphics.rendering.textures.Texture
 import com.osucad.framework.graphics.rendering.textures.TextureSource
 import com.osucad.framework.math.Color4
@@ -45,6 +46,10 @@ class RendererTest {
                 )
             }
         }
+
+        override fun bindRenderTarget(target: RenderTarget?) {}
+
+        override fun clear(color: Color4) {}
 
         override fun beginFrameImplementation() {}
 

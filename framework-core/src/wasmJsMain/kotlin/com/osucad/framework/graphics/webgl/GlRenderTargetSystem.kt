@@ -3,6 +3,7 @@
 
 package com.osucad.framework.graphics.webgl
 
+import com.osucad.framework.graphics.rendering.textures.RenderTarget
 import com.osucad.framework.graphics.rendering.textures.TextureSource
 import com.osucad.framework.utils.DisposableScope
 import com.osucad.framework.utils.disposableScope
@@ -16,23 +17,23 @@ class GlRenderTargetSystem(
 ) : DisposableScope by disposableScope() {
     private val entries = HashMap<TextureSource.RenderTarget, WebGLFramebuffer>()
 
-    fun bind(renderTarget: TextureSource.RenderTarget?) {
+    fun bind(renderTarget: RenderTarget?) {
         throwIfDisposed()
 
         val fbo = when (renderTarget) {
             null -> null
             else -> {
                 // forces texture recreation on resize
-                textures.getGlTexture(renderTarget)
+                textures.getGlTexture(renderTarget.source)
 
-                getFrameBuffer(renderTarget)
+                getFrameBuffer(renderTarget.source)
             }
         }
         gl.bindFramebuffer(FRAMEBUFFER, fbo)
     }
 
-    fun blitToCanvas(renderTarget: TextureSource.RenderTarget, width: Int, height: Int) {
-        val fbo = getFrameBuffer(renderTarget)
+    fun blitToCanvas(renderTarget: RenderTarget, width: Int, height: Int) {
+        val fbo = getFrameBuffer(renderTarget.source)
         gl.bindFramebuffer(READ_FRAMEBUFFER, fbo)
         gl.bindFramebuffer(DRAW_FRAMEBUFFER, null)
         gl.blitFramebuffer(
