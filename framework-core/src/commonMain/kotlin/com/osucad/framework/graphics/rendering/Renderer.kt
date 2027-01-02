@@ -22,6 +22,8 @@ import com.osucad.framework.utils.throwIfDisposed
 abstract class Renderer(additionalPipes: List<RenderPipeKey<*>> = emptyList()) {
     abstract fun draw(geometry: Geometry, shader: Shader, topology: Topology, start: Int, count: Int)
 
+    // TODO: bind a render target, the filters need this too
+
     val renderStart: EventSource<Unit>
         field = Event()
 

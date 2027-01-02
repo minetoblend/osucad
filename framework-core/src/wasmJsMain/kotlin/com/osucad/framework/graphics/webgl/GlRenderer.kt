@@ -7,29 +7,42 @@ import com.osucad.framework.graphics.rendering.Geometry
 import com.osucad.framework.graphics.rendering.Renderer
 import com.osucad.framework.graphics.rendering.Topology
 import com.osucad.framework.graphics.rendering.shaders.Shader
+import com.osucad.framework.graphics.rendering.textures.TextureSource
 import com.osucad.framework.math.Matrix
 import com.osucad.framework.platform.CanvasSurface
 import com.osucad.framework.utils.Disposable
 import js.numbers.plus
+import js.objects.unsafeJso
 import web.gl.*
 
 class GlRenderer(
     private val surface: CanvasSurface,
 ) : Renderer(), Disposable {
-    private val gl = surface.canvas.getContext(WebGL2RenderingContext.ID)
-        ?: error("WebGL2 is not supported")
+    private val gl = surface.canvas.getContext(
+        WebGL2RenderingContext.ID,
+        unsafeJso {
+            antialias = false
+            desynchronized = true
+            alpha = false
+        },
+    ) ?: error("WebGL2 is not supported")
 
     val buffers = GlBufferSystem(gl)
     val geometry = GlGeometrySystem(gl, buffers)
     val textures = GlTextureSystem(gl)
     val shaders = GlShaderSystem(gl, buffers, textures)
+    val renderTargets = GlRenderTargetSystem(gl, textures)
+
+    val rootRenderTarget = TextureSource.RenderTarget(1, 1)
 
     override fun beginFrameImplementation() {
-        uniforms.projection = Matrix.Identity
-            .scale(2f / surface.size.x, -2f / surface.size.y)
-            .translate(-1f, 1f)
+        rootRenderTarget.resize(
+            width = surface.width.coerceAtLeast(1),
+            height = surface.height.coerceAtLeast(1),
+        )
 
-        gl.viewport(0, 0, surface.size.x, surface.size.y)
+        bindRenderTarget(rootRenderTarget)
+
         gl.clearColor(0f, 0f, 0f, 1f)
         gl.clear(COLOR_BUFFER_BIT + DEPTH_BUFFER_BIT)
 
@@ -37,7 +50,21 @@ class GlRenderer(
         gl.blendFunc(ONE, ONE_MINUS_SRC_ALPHA)
     }
 
-    override fun endFrameImplementation() {}
+    override fun endFrameImplementation() {
+        renderTargets.blitToCanvas(rootRenderTarget, surface.size.x, surface.size.y)
+    }
+
+    fun bindRenderTarget(target: TextureSource.RenderTarget?) {
+        renderTargets.bind(target)
+
+        val size = target?.size ?: surface.size
+        gl.viewport(0, 0, size.x, size.y)
+
+        uniforms.projection = if (target == null)
+            Matrix.Identity.scale(2f / size.x, -2f / size.y).translate(-1f, 1f)
+        else
+            Matrix.Identity.scale(2f / size.x, 2f / size.y).translate(-1f, -1f)
+    }
 
     override var isDisposed = false
         private set
@@ -54,6 +81,8 @@ class GlRenderer(
         surface.dispose()
         uniforms.dispose()
         pipes.dispose()
+        renderTargets.dispose()
+        rootRenderTarget.dispose()
     }
 
     override fun draw(
@@ -72,7 +101,7 @@ class GlRenderer(
                     TriangleList -> TRIANGLES
                 },
                 first = start,
-                count = count
+                count = count,
             )
 
             else -> gl.drawElements(
@@ -87,7 +116,7 @@ class GlRenderer(
                 offset = when (geometry.indexBuffer.format) {
                     Uint16 -> start * 2
                     Uint32 -> start * 4
-                }
+                },
             )
         }
     }

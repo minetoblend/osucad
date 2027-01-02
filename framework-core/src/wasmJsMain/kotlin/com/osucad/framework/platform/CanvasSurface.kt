@@ -20,6 +20,9 @@ class CanvasSurface(val canvas: HTMLCanvasElement) : Surface {
     override var size: Vector2I = Vector2I(canvas.width, canvas.height)
         private set
 
+    val width: Int get() = size.x
+    val height: Int get() = size.y
+
     override val pixelRatio: Float
         get() = devicePixelRatio.toFloat()
 

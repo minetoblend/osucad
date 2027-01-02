@@ -103,4 +103,17 @@ sealed class TextureSource(
 
         override fun invalidate() = invalidate(RectangleI(0, 0, width, height))
     }
+
+    class RenderTarget(width: Int, height: Int, style: TextureStyle = TextureStyle.Default) : TextureSource(style) {
+        override var size = Vector2I(width, height)
+            private set
+
+        fun resize(width: Int, height: Int) {
+            if (size.x == width && size.y == height)
+                return
+
+            size = Vector2I(width, height)
+            invalidate()
+        }
+    }
 }

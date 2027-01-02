@@ -12,6 +12,7 @@ import com.osucad.framework.utils.Disposable
 import com.osucad.framework.utils.throwIfDisposed
 import js.typedarrays.Uint8Array
 import web.gl.*
+import kotlin.contracts.contract
 
 
 class GlTextureSystem(
@@ -42,6 +43,10 @@ class GlTextureSystem(
         gl.bindSampler(unit.toJsNumber(), sampler)
     }
 
+    internal fun getGlTexture(source: TextureSource): WebGLTexture {
+        return getEntry(source).glTexture
+    }
+
     private fun getEntry(source: TextureSource): TextureEntry {
         return entries.getOrPut(source) {
             TextureEntry(
@@ -65,33 +70,32 @@ class GlTextureSystem(
 
             is TextureSource.Buffer -> {
                 val rect = source.invalidatedRect
-                if (rect == null || entry.version < source.invalidatedSince)
-                {
+                if (rect == null || entry.version < source.invalidatedSince) {
                     gl.texImage2D(
-                        TEXTURE_2D,
-                        0,
-                        RGBA8,
-                        source.width,
-                        source.height,
-                        0,
-                        RGBA,
-                        UNSIGNED_BYTE,
-                        Uint8Array(source.data.arrayBuffer),
+                        target = TEXTURE_2D,
+                        level = 0,
+                        internalformat = RGBA8,
+                        width = source.width,
+                        height = source.height,
+                        border = 0,
+                        format = RGBA,
+                        type = UNSIGNED_BYTE,
+                        pixels = Uint8Array(source.data.arrayBuffer),
                     )
                 } else {
                     gl.pixelStorei(UNPACK_ROW_LENGTH, source.width)
                     gl.pixelStorei(UNPACK_SKIP_PIXELS, rect.x)
                     gl.pixelStorei(UNPACK_SKIP_ROWS, rect.y)
                     gl.texSubImage2D(
-                        TEXTURE_2D,
-                        0,
-                        rect.x,
-                        rect.y,
-                        rect.width,
-                        rect.height,
-                        RGBA,
-                        UNSIGNED_BYTE,
-                        Uint8Array(source.data.arrayBuffer),
+                        target = TEXTURE_2D,
+                        level = 0,
+                        xoffset = rect.x,
+                        yoffset = rect.y,
+                        width = rect.width,
+                        height = rect.height,
+                        format = RGBA,
+                        type = UNSIGNED_BYTE,
+                        pixels = Uint8Array(source.data.arrayBuffer),
                     )
                     gl.pixelStorei(UNPACK_ROW_LENGTH, 0)
                     gl.pixelStorei(UNPACK_SKIP_PIXELS, 0)
@@ -99,6 +103,20 @@ class GlTextureSystem(
                 }
 
                 source.invalidatedRect = null
+            }
+
+            is TextureSource.RenderTarget -> {
+                gl.texImage2D(
+                    target = TEXTURE_2D,
+                    level = 0,
+                    internalformat = RGBA8,
+                    width = source.width,
+                    height = source.height,
+                    border = 0,
+                    format = RGBA,
+                    type = UNSIGNED_BYTE,
+                    pixels = null,
+                )
             }
         }
         entry.version = source.version
